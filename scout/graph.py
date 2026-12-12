@@ -1,5 +1,6 @@
-"""Typed graph for resolving a hiring request before search."""
+"""Typed routing for hiring intake, clarification, and job search."""
 
+from datetime import UTC, datetime
 from typing import Literal
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -9,8 +10,10 @@ from langgraph.store.base import BaseStore
 from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict
 
-from scout.models import QA, NonBlank, Request, Scope
-from scout.ports import Decide
+from scout.jobs import MAX_HTTP_ATTEMPTS, ProviderError
+from scout.models import QA, Attempt, NonBlank, Request, Scope
+from scout.ports import Decide, SearchServices
+from scout.search import allowed_query, collect, excluded_by_constraints, make_plan
 from scout.state import State
 
 MAX_CLARIFICATION_ROUNDS = 2
@@ -33,10 +36,6 @@ def _missing_scope_questions(scope: Scope) -> list[str]:
     return questions
 
 
-def _route_intake(state: State) -> Literal["clarify", "finish"]:
-    return "clarify" if state["status"] == "paused" else "finish"
-
-
 def _clarify(state: State) -> State:
     payload = interrupt({"kind": "clarify", "questions": state["questions"]})
     reply = ClarificationAnswers.model_validate(payload)
@@ -55,17 +54,103 @@ def _clarify(state: State) -> State:
 
 
 def _finish(state: State) -> State:
-    return {"status": "complete"} if state["status"] == "running" else {}
+    result: State = {}
+    if "postings" in state:
+        result["postings"] = sorted(state["postings"], key=lambda posting: posting.id)
+    if state["status"] == "running":
+        result["status"] = "complete"
+    return result
+
+
+def _plan(state: State) -> State:
+    plan = make_plan(
+        state["scope"], state["request"].target, 0, aliases=state["aliases"]
+    )
+    return {
+        "as_of": datetime.now(UTC),
+        "plan": plan,
+        "plans": [plan],
+        "round_index": 0,
+        "attempts": [],
+        "postings": [],
+        "warnings": [],
+    }
+
+
+def _broaden(state: State) -> State:
+    next_round = state["round_index"] + 1
+    previous = state["plan"]
+    plan = previous.model_copy(
+        update={"days": max(previous.days, (30, 60, 90)[next_round])}
+    )
+    return {"round_index": next_round, "plan": plan, "plans": [*state["plans"], plan]}
+
+
+def _search_error(state: State, error: ProviderError) -> State:
+    guidance = {
+        "auth": "Check the Adzuna application credentials.",
+        "config_missing": "Configure the Adzuna application credentials.",
+        "budget_exhausted": "The request budget was reached.",
+        "tool_invalid": "Try a more specific role and location.",
+    }.get(error.code, "Try again after checking provider availability and quota.")
+    return {
+        "error": {"code": error.code, "message": guidance},
+        "warnings": [*state["warnings"], f"Search stopped ({error.code}). {guidance}"],
+    }
+
+
+def _assess(state: State) -> State:
+    count = len(state["postings"])
+    if "error" in state:
+        if count:
+            return {"status": "partial"}
+        success = any(attempt.error is None for attempt in state["attempts"])
+        return {"status": "insufficient" if success else "failed"}
+    if count >= min(30, state["request"].target) or state["round_index"] < 2:
+        return {}
+    if not count:
+        return {
+            "status": "insufficient",
+            "error": {
+                "code": "no_matches",
+                "message": "No relevant postings found. Try a broader role or another location.",
+            },
+        }
+    return {
+        "status": "partial",
+        "warnings": [
+            *state["warnings"],
+            f"Only {count} unique relevant postings after three rounds.",
+        ],
+    }
+
+
+def _route_assess(state: State) -> Literal["broaden", "finish"]:
+    if state["status"] != "running" or len(state["postings"]) >= min(
+        30, state["request"].target
+    ):
+        return "finish"
+    return "broaden"
 
 
 def build_graph(
-    services: Decide, saver: BaseCheckpointSaver, store: BaseStore
+    services: Decide | SearchServices, saver: BaseCheckpointSaver, store: BaseStore
 ) -> CompiledStateGraph:
+    search_services = services if isinstance(services, SearchServices) else None
+    decide = search_services.decide if search_services is not None else services
+
+    def route_intake(state: State) -> Literal["clarify", "plan", "finish"]:
+        if state["status"] == "paused":
+            return "clarify"
+        if state["status"] == "running" and search_services is not None:
+            return "plan"
+        return "finish"
+
     async def intake(state: State) -> State:
         request = Request.model_validate(state["request"])
         qa = state.get("qa", [])
         rounds = state.get("clarification_rounds", 0)
-        decision = await services(request.text, list(qa), None)
+        decision = await decide(request.text, list(qa), None)
         questions = decision.questions or _missing_scope_questions(decision.scope)
         update: State = {
             "request": request,
@@ -91,7 +176,83 @@ def build_graph(
     graph.add_node("clarify", _clarify)
     graph.add_node("finish", _finish)
     graph.add_edge(START, "intake")
-    graph.add_conditional_edges("intake", _route_intake)
+    graph.add_conditional_edges(
+        "intake",
+        route_intake,
+        ["clarify", "plan", "finish"] if search_services else ["clarify", "finish"],
+    )
+    if search_services is not None:
+        _add_search(graph, search_services)
     graph.add_edge("clarify", "intake")
     graph.add_edge("finish", END)
     return graph.compile(checkpointer=saver, store=store)
+
+
+def _add_search(graph: StateGraph, services: SearchServices) -> None:
+    async def select(state: State) -> State:
+        try:
+            query = await services.choose(state["plan"], list(state["attempts"]))
+            if not allowed_query(query, state["plan"], state["attempts"]):
+                raise ProviderError("tool_invalid")
+        except ProviderError as exc:
+            return {"query": None, **_search_error(state, exc)}
+        return {"query": query}
+
+    async def fetch(state: State) -> State:
+        query = state["query"]
+        if query is None:
+            return {}
+        plan = state["plan"]
+        postings = list(state["postings"])
+        attempts = list(state["attempts"])
+        warnings = list(state["warnings"])
+        page_size = min(30, plan.target)
+        for page_index in range(2):
+            try:
+                if len(attempts) >= MAX_HTTP_ATTEMPTS:
+                    raise ProviderError("budget_exhausted")
+                if page_index == 0:
+                    page = await services.search(query)
+                else:
+                    page = await services.paginate(query, page_size)
+            except ProviderError as exc:
+                attempts.append(
+                    Attempt(query=query, received=0, added=0, error=exc.code)
+                )
+                return {
+                    "postings": postings,
+                    "attempts": attempts,
+                    **_search_error({**state, "warnings": warnings}, exc),
+                }
+            received = len(page.items) + page.dropped
+            if page.dropped:
+                warnings.append(f"Dropped {page.dropped} malformed postings.")
+            excluded = excluded_by_constraints(page, state["scope"], plan.titles)
+            if excluded:
+                warnings.append(
+                    f"Excluded {excluded} postings with unmatched or unknown work mode or seniority."
+                )
+            after = collect(postings, page, state["scope"], aliases=plan.titles)[
+                : plan.target
+            ]
+            added = len(after) - len(postings)
+            attempts.append(Attempt(query=query, received=received, added=added))
+            postings = after
+            if not added or len(postings) >= plan.target:
+                break
+            # Adzuna uses page-number offsets, so a query keeps one page size.
+            query = query.model_copy(update={"page": query.page + 1})
+            if not allowed_query(query, plan, attempts):
+                break
+        return {"postings": postings, "attempts": attempts, "warnings": warnings}
+
+    graph.add_node("plan", _plan)
+    graph.add_node("select", select)
+    graph.add_node("fetch", fetch)
+    graph.add_node("assess", _assess)
+    graph.add_node("broaden", _broaden)
+    graph.add_edge("plan", "select")
+    graph.add_edge("select", "fetch")
+    graph.add_edge("fetch", "assess")
+    graph.add_conditional_edges("assess", _route_assess)
+    graph.add_edge("broaden", "select")

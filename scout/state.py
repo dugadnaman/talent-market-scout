@@ -1,8 +1,9 @@
-"""Checkpointable data for the intake portion of the graph."""
+"""Checkpointable graph data."""
 
+from datetime import datetime
 from typing import Literal, TypedDict
 
-from scout.models import QA, Request, Scope
+from scout.models import QA, Attempt, Plan, Posting, Query, Request, Scope
 
 
 class RunError(TypedDict):
@@ -17,5 +18,21 @@ class State(TypedDict, total=False):
     questions: list[str]
     qa: list[QA]
     clarification_rounds: int
-    status: Literal["running", "paused", "complete", "needs_input"]
+    as_of: datetime
+    plan: Plan
+    plans: list[Plan]
+    round_index: int
+    query: Query | None
+    attempts: list[Attempt]
+    postings: list[Posting]
+    warnings: list[str]
+    status: Literal[
+        "running",
+        "paused",
+        "complete",
+        "partial",
+        "needs_input",
+        "insufficient",
+        "failed",
+    ]
     error: RunError
