@@ -6,6 +6,8 @@ from pathlib import Path
 from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, SecretStr
 
+# Live Adzuna probes on 2026-12-12 returned postings in Chicago (US) and Bangalore (IN).
+# The sampled salary bounds had unverified periods, currencies, and prediction flags.
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 
 
