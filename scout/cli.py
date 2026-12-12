@@ -14,9 +14,9 @@ from langgraph.types import Command
 from pydantic import ValidationError
 
 from scout.config import Settings, load_settings
-from scout.graph import build_graph
+from scout.graph import APPROVAL_POLICY, PlanEdits, apply_plan_edits, build_graph
 from scout.jobs import MAX_HTTP_ATTEMPTS, ProviderError
-from scout.models import Request
+from scout.models import Plan, Request
 from scout.render import markdown
 from scout.runtime import Services
 
@@ -28,6 +28,53 @@ def _answer(question: str) -> str:
         if answer:
             return answer
         print("Please enter a nonblank answer.", file=sys.stderr)
+
+
+def _review_plan(plan: Plan) -> dict:
+    print("Review the search plan", file=sys.stderr)
+    print(f"Titles: {', '.join(plan.titles)}", file=sys.stderr)
+    print(
+        f"Locked geography: {plan.location} ({plan.country.upper()})", file=sys.stderr
+    )
+    print(
+        f"Date window: {plan.days} days. Target: {plan.target} unique postings.",
+        file=sys.stderr,
+    )
+    print(APPROVAL_POLICY, file=sys.stderr)
+    while True:
+        print("Press Enter to approve, or type e to edit.", file=sys.stderr)
+        selection = input().strip().casefold()
+        if selection == "":
+            return {"approved": True}
+        if selection != "e":
+            continue
+        print(
+            "Titles separated by |. Leave a field blank to keep its value.",
+            file=sys.stderr,
+        )
+        raw_titles = input().strip()
+        print("Date window in days (1–90)", file=sys.stderr)
+        raw_days = input().strip()
+        print("Posting target (1–240)", file=sys.stderr)
+        raw_target = input().strip()
+        try:
+            edits = PlanEdits(
+                titles=raw_titles.split("|") if raw_titles else None,
+                days=int(raw_days) if raw_days else None,
+                target=int(raw_target) if raw_target else None,
+            )
+        except ValueError:
+            print(
+                "Enter up to three nonblank titles, days 1–90, and a target of 1–240.",
+                file=sys.stderr,
+            )
+            continue
+        try:
+            apply_plan_edits(plan, edits)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            continue
+        return {"approved": True, "edits": edits.model_dump(exclude_none=True)}
 
 
 async def run_cli(
@@ -48,10 +95,14 @@ async def run_cli(
             interrupts = result.get("__interrupt__", [])
             if not interrupts:
                 break
-            questions = interrupts[0].value["questions"]
-            payload = Command(
-                resume={"answers": [_answer(question) for question in questions]}
-            )
+            pause = interrupts[0].value
+            if pause["kind"] == "approve":
+                reply = _review_plan(Plan.model_validate(pause["plan"]))
+            else:
+                reply = {
+                    "answers": [_answer(question) for question in pause["questions"]]
+                }
+            payload = Command(resume=reply)
 
         print(
             f"{result['status']} · {services.budget.elapsed:.1f}s active · "
@@ -92,9 +143,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         choices=range(1, MAX_HTTP_ATTEMPTS + 1),
         default=MAX_HTTP_ATTEMPTS,
     )
+    parser.add_argument(
+        "--review",
+        action="store_true",
+        help="Approve or edit the search plan before fetching",
+    )
     args = parser.parse_args(argv)
     try:
-        request = Request(text=args.request, target=args.target)
+        request = Request(text=args.request, target=args.target, review=args.review)
     except ValidationError:
         parser.error(
             "--request must contain 1 to 600 trimmed characters and --target must be 1 to 240"

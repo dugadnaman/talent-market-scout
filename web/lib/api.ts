@@ -53,6 +53,9 @@ export type Brief = {
 export type Pause = { pause_id: string; kind: "clarify"; questions: string[] } | {
   pause_id: string; kind: "approve"; plan: Plan;
 };
+export type PlanEdits = Partial<Pick<Plan, "titles" | "days" | "target">>;
+export type ResumeContent = { answers: string[] } | { approved: true; edits?: PlanEdits };
+
 export type Snapshot = {
   run_id: string; status: RunStatus; stage: string; pause?: Pause;
   brief?: Brief; markdown?: string; error?: { code: string; message: string };
@@ -116,7 +119,7 @@ function parseSnapshot(body: unknown, runId: string): Snapshot {
   return body as Snapshot;
 }
 
-async function requestSnapshot(access: RunAccess, signal: AbortSignal, reply?: { pause_id: string; answers: string[] }) {
+async function requestSnapshot(access: RunAccess, signal: AbortSignal, reply?: ResumeContent & { pause_id: string }) {
   const headers: Record<string, string> = { Authorization: `Bearer ${access.token}` };
   if (reply) headers["Content-Type"] = "application/json";
   const path = `/api/runs/${encodeURIComponent(access.run_id)}`;
@@ -130,8 +133,8 @@ export function getRun(access: RunAccess, signal: AbortSignal) {
   return requestSnapshot(access, signal);
 }
 
-export function resumeRun(access: RunAccess, pauseId: string, answers: string[], signal: AbortSignal) {
-  return requestSnapshot(access, signal, { pause_id: pauseId, answers });
+export function resumeRun(access: RunAccess, pauseId: string, reply: ResumeContent, signal: AbortSignal) {
+  return requestSnapshot(access, signal, { pause_id: pauseId, ...reply });
 }
 
 export function storedRun(): string | null {

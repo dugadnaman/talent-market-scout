@@ -14,6 +14,7 @@ const EMPTY_STORAGE = () => null;
 export default function Home() {
   const [request, setRequest] = useState("");
   const [demoCode, setDemoCode] = useState("");
+  const [review, setReview] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [memoryRun, setMemoryRun] = useState<RunAccess | null>(null);
@@ -53,7 +54,7 @@ export default function Home() {
     setPending(true);
     setError("");
     try {
-      const started = await startRun({ text }, demoCode, controller.signal);
+      const started = await startRun({ text, review }, demoCode, controller.signal);
       if (controller.signal.aborted) return;
       setMemoryRun(started);
       setSaved(saveRunAccess(started));
@@ -131,6 +132,12 @@ export default function Home() {
                   </button>
                 ))}
               </div>
+
+              <label className="mt-4 flex w-fit items-center gap-2 text-sm font-medium">
+                <input className="size-4 accent-[var(--teal)]" type="checkbox" checked={review}
+                  disabled={locked} onChange={(event) => setReview(event.target.checked)} />
+                Review search plan before fetching
+              </label>
 
               <div className="form-actions">
                 <details className="access">

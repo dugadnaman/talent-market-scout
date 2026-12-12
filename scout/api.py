@@ -6,7 +6,7 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager, suppress
 from secrets import compare_digest
 from time import monotonic
-from typing import Annotated, Literal
+from typing import Annotated
 
 import httpx
 from fastapi import FastAPI, Header
@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from scout.config import Settings, load_settings
+from scout.graph import PlanApproval, apply_plan_edits
 from scout.models import NonBlank, Request
 from scout.runtime import MAX_ACTIVE_SECONDS, Services
 from scout.sessions import IDLE_SECONDS, Registry, ResourceFactory, RunRejected
@@ -32,20 +33,8 @@ class ClarificationResume(BaseModel):
     answers: list[Answer] = Field(min_length=1, max_length=3)
 
 
-class PlanEdits(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    titles: list[NonBlank] | None = Field(default=None, min_length=1, max_length=3)
-    days: int | None = Field(default=None, ge=1, le=90)
-    target: int | None = Field(default=None, ge=1, le=240)
-
-
-class ApprovalResume(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+class ApprovalResume(PlanApproval):
     pause_id: NonBlank
-    approved: Literal[True]
-    edits: PlanEdits | None = None
 
 
 @asynccontextmanager
@@ -167,6 +156,18 @@ def create_app(
         authorization: Annotated[str | None, Header()] = None,
     ) -> dict:
         session = registry.authorized(run_id, authorization)
+        pause = session.pause
+        if (
+            isinstance(body, ApprovalResume)
+            and pause is not None
+            and pause.pause_id == body.pause_id
+            and pause.kind == "approve"
+        ):
+            assert pause.plan is not None
+            try:
+                apply_plan_edits(pause.plan, body.edits)
+            except ValueError as exc:
+                raise RunRejected(422, str(exc)) from None
         payload = body.model_dump(mode="json", exclude={"pause_id"}, exclude_none=True)
         return await registry.resume(session, body.pause_id, payload)
 

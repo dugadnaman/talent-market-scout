@@ -1,23 +1,29 @@
 """Typed routing for hiring intake, clarification, and job search."""
 
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.base import BaseStore
 from langgraph.types import interrupt
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from scout.brief import compose
 from scout.jobs import MAX_HTTP_ATTEMPTS, ProviderError
 from scout.llm import pack_batches
 from scout.metrics import aggregate
-from scout.models import QA, Attempt, NonBlank, Request, Scope
+from scout.models import QA, Attempt, NonBlank, Plan, Request, Scope
 from scout.ports import AnalysisServices, Decide, SearchServices
 from scout.report import BatchResult, Notes
-from scout.search import allowed_query, collect, excluded_by_constraints, make_plan
+from scout.search import (
+    _tokens,
+    allowed_query,
+    collect,
+    excluded_by_constraints,
+    make_plan,
+)
 from scout.state import State
 
 MAX_CLARIFICATION_ROUNDS = 2
@@ -27,6 +33,49 @@ class ClarificationAnswers(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     answers: list[NonBlank]
+
+
+APPROVAL_POLICY = (
+    "If evidence is thin, search can broaden up to two times, widening the date window to at most "
+    "90 days or trying another approved title or page. Geography stays fixed."
+)
+
+ReviewTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
+
+
+class PlanEdits(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    titles: list[ReviewTitle] | None = Field(default=None, min_length=1, max_length=3)
+    days: int | None = Field(default=None, ge=1, le=90, strict=True)
+    target: int | None = Field(default=None, ge=1, le=240, strict=True)
+
+
+class PlanApproval(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    approved: Literal[True]
+    edits: PlanEdits | None = None
+
+
+def apply_plan_edits(plan: Plan, edits: PlanEdits | None) -> Plan:
+    if edits is None:
+        return plan
+    if edits.titles is not None:
+        original = [set(_tokens(title)) for title in plan.titles]
+        proposed = [frozenset(_tokens(title)) for title in edits.titles]
+        if any(
+            not title or not any(base and base <= title for base in original)
+            for title in proposed
+        ):
+            raise ValueError(
+                "Each edited title must contain an original title's role terms."
+            )
+        if len(set(proposed)) != len(proposed):
+            raise ValueError("Use distinct search titles.")
+    return Plan.model_validate(plan.model_dump() | edits.model_dump(exclude_none=True))
 
 
 def _missing_scope_questions(scope: Scope) -> list[str]:
@@ -81,11 +130,25 @@ def _plan(state: State) -> State:
     }
 
 
+def _approve(state: State) -> State:
+    reply = interrupt(
+        {"kind": "approve", "plan": state["plan"].model_dump(mode="json")}
+    )
+    approval = PlanApproval.model_validate(reply)
+    original = state["plan"]
+    plan = apply_plan_edits(original, approval.edits)
+    return {
+        "plan": plan,
+        "plans": state["plans"] if plan == original else [*state["plans"], plan],
+        "status": "running",
+    }
+
+
 def _broaden(state: State) -> State:
     next_round = state["round_index"] + 1
     previous = state["plan"]
     plan = previous.model_copy(
-        update={"days": max(previous.days, (30, 60, 90)[next_round])}
+        update={"days": min(90, max(previous.days + 30, (30, 60, 90)[next_round]))}
     )
     return {"round_index": next_round, "plan": plan, "plans": [*state["plans"], plan]}
 
@@ -110,7 +173,7 @@ def _assess(state: State) -> State:
             return {"status": "partial"}
         success = any(attempt.error is None for attempt in state["attempts"])
         return {"status": "insufficient" if success else "failed"}
-    if count >= min(30, state["request"].target) or state["round_index"] < 2:
+    if count >= min(30, state["plan"].target) or state["round_index"] < 2:
         return {}
     if not count:
         return {
@@ -131,7 +194,7 @@ def _assess(state: State) -> State:
 
 def _route_assess(state: State) -> Literal["broaden", "finish"]:
     if state["status"] != "running" or len(state["postings"]) >= min(
-        30, state["request"].target
+        30, state["plan"].target
     ):
         return "finish"
     return "broaden"
@@ -276,7 +339,13 @@ def _add_search(graph: StateGraph, services: SearchServices, *, dispatch: bool) 
     graph.add_node("fetch", fetch)
     graph.add_node("assess", _assess)
     graph.add_node("broaden", _broaden)
-    graph.add_edge("plan", "select")
+    graph.add_node("approve", _approve)
+    graph.add_conditional_edges(
+        "plan",
+        lambda state: "approve" if state["request"].review else "select",
+        ["approve", "select"],
+    )
+    graph.add_edge("approve", "select")
     graph.add_edge("select", "fetch")
     graph.add_edge("fetch", "assess")
     graph.add_conditional_edges(
