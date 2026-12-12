@@ -1,40 +1,79 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { ApiError, saveRunAccess, startRun, type StartedRun } from "../lib/api";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import RunPanel from "../components/RunPanel";
+import {
+  ApiError, clearRunAccess, parseRunAccess, saveRunAccess, startRun,
+  storedRun, subscribeRunAccess, type RunAccess,
+} from "../lib/api";
 
 const EXAMPLES = ["Data Analyst, Chicago", "Engineer, Texas"];
 const REQUEST_LIMIT = 600;
+const EMPTY_STORAGE = () => null;
 
 export default function Home() {
   const [request, setRequest] = useState("");
   const [demoCode, setDemoCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [run, setRun] = useState<StartedRun | null>(null);
+  const [memoryRun, setMemoryRun] = useState<RunAccess | null>(null);
   const [saved, setSaved] = useState(true);
-  const inFlight = useRef(false);
+  const [cooling, setCooling] = useState(false);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const startRequest = useRef<AbortController | null>(null);
+  const startCooldown = useRef<ReturnType<typeof setTimeout> | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const stored = useSyncExternalStore(subscribeRunAccess, storedRun, EMPTY_STORAGE);
+  const savedRun = parseRunAccess(stored);
+  const access = memoryRun ?? (savedRun?.run_id === dismissed ? null : savedRun);
   const text = request.trim();
   const length = Array.from(text).length;
-  const locked = pending || run !== null;
+  const locked = pending;
+
+  useEffect(() => () => {
+    startRequest.current?.abort();
+    if (startCooldown.current !== null) clearTimeout(startCooldown.current);
+  }, []);
+
+  const resetRun = useCallback((message: string) => {
+    setDismissed(access?.run_id ?? null);
+    clearRunAccess();
+    setMemoryRun(null);
+    setSaved(true);
+    setError(message);
+  }, [access?.run_id]);
+
+  const onExpired = useCallback(() => resetRun("This run has expired. Start a new scan."), [resetRun]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!length || length > REQUEST_LIMIT || run || inFlight.current) return;
-    inFlight.current = true;
+    if (!length || length > REQUEST_LIMIT || access || cooling || startRequest.current) return;
+    const controller = new AbortController();
+    startRequest.current = controller;
     setPending(true);
     setError("");
     try {
-      const started = await startRun({ text }, demoCode);
+      const started = await startRun({ text }, demoCode, controller.signal);
+      if (controller.signal.aborted) return;
+      setMemoryRun(started);
       setSaved(saveRunAccess(started));
-      setRun(started);
       setDemoCode("");
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "The run could not be started. Try again.");
+      if (controller.signal.aborted) return;
+      if (cause instanceof ApiError && cause.status === 429) {
+        const seconds = cause.retryAfter || 2;
+        setCooling(true);
+        setError(`${cause.message} Retry in ${seconds} second${seconds === 1 ? "" : "s"}.`);
+        startCooldown.current = setTimeout(() => {
+          setCooling(false);
+          setError("");
+        }, seconds * 1_000);
+      } else {
+        setError(cause instanceof ApiError ? cause.message : "The run could not be started. Try again.");
+      }
     } finally {
-      inFlight.current = false;
-      setPending(false);
+      startRequest.current = null;
+      if (!controller.signal.aborted) setPending(false);
     }
   }
 
@@ -57,71 +96,71 @@ export default function Home() {
       </header>
 
       <main className="main-content" id="main-content">
-        <div className="intro">
-          <h1>Scan a hiring market<span>.</span></h1>
-          <p>Compare hiring demand, advertised pay, and skills from current job postings.</p>
-        </div>
-
-        <form className="request-form" onSubmit={submit} aria-busy={pending}>
-          <div className="field-heading">
-            <label htmlFor="market-request">Hiring request</label>
-            <span id="request-count" className="counter">{length} / {REQUEST_LIMIT}</span>
-          </div>
-          <textarea
-            id="market-request"
-            ref={input}
-            value={request}
-            disabled={locked}
-            maxLength={REQUEST_LIMIT}
-            aria-describedby="request-hint request-count"
-            placeholder="e.g. Senior Data Analyst in Bangalore, India"
-            onChange={(event) => setRequest(event.target.value)}
-          />
-          <p id="request-hint" className="hint">Include the role and location. Add seniority or work mode if it matters.</p>
-
-          <div className="examples" aria-label="Example requests">
-            <span>Try an example</span>
-            {EXAMPLES.map((example) => (
-              <button key={example} type="button" disabled={locked} onClick={() => fillExample(example)}>
-                {example}<span aria-hidden="true">↗</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="form-actions">
-            <details className="access">
-              <summary>Demo access</summary>
-              <label className="sr-only" htmlFor="demo-code">Demo code</label>
-              <input
-                id="demo-code"
-                type="password"
-                autoComplete="off"
-                placeholder="Demo code, if required"
-                value={demoCode}
-                disabled={locked}
-                onChange={(event) => setDemoCode(event.target.value)}
-              />
-            </details>
-            <button className="submit" type="submit" disabled={!length || length > REQUEST_LIMIT || locked}>
-              {pending ? "Starting…" : run ? "Scan started" : "Analyse market"}
-              <span aria-hidden="true">{pending ? "·" : "→"}</span>
-            </button>
-          </div>
-
-          {error && <p className="message error" role="alert">{error}</p>}
-          {run && (
-            <div className="message accepted" role="status">
-              <strong>Run status</strong>
-              <span>{run.status === "running" ? "Running" : run.status}</span>
-              {!saved && <p>Browser storage is unavailable. Keep this tab open.</p>}
+        {access ? (
+          <RunPanel key={access.run_id} access={access} saved={saved}
+            onRestart={() => resetRun("")} onExpired={onExpired} />
+        ) : (
+          <>
+            <div className="intro">
+              <h1>Scan a hiring market<span>.</span></h1>
+              <p>Compare hiring demand, advertised pay, and skills from current job postings.</p>
             </div>
-          )}
-        </form>
 
-        <div className="workspace-meta">
-          <span>Markets <strong>United States &amp; India</strong></span>
-          <span>Source <strong>Adzuna</strong></span>
-        </div>
+            <form className="request-form" onSubmit={submit} aria-busy={pending}>
+              <div className="field-heading">
+                <label htmlFor="market-request">Hiring request</label>
+                <span id="request-count" className="counter">{length} / {REQUEST_LIMIT}</span>
+              </div>
+              <textarea
+                id="market-request"
+                ref={input}
+                value={request}
+                disabled={locked}
+                maxLength={REQUEST_LIMIT}
+                aria-describedby="request-hint request-count"
+                placeholder="e.g. Senior Data Analyst in Bangalore, India"
+                onChange={(event) => setRequest(event.target.value)}
+              />
+              <p id="request-hint" className="hint">Include the role and location. Add seniority or work mode if it matters.</p>
+
+              <div className="examples" aria-label="Example requests">
+                <span>Try an example</span>
+                {EXAMPLES.map((example) => (
+                  <button key={example} type="button" disabled={locked} onClick={() => fillExample(example)}>
+                    {example}<span aria-hidden="true">↗</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="form-actions">
+                <details className="access">
+                  <summary>Demo access</summary>
+                  <label className="sr-only" htmlFor="demo-code">Demo code</label>
+                  <input
+                    id="demo-code"
+                    type="password"
+                    autoComplete="off"
+                    placeholder="Demo code, if required"
+                    value={demoCode}
+                    disabled={locked}
+                    onChange={(event) => setDemoCode(event.target.value)}
+                  />
+                </details>
+                <button className="submit" type="submit" disabled={!length || length > REQUEST_LIMIT || locked || cooling}>
+                  {pending ? "Starting…" : "Analyse market"}
+                  <span aria-hidden="true">{pending ? "·" : "→"}</span>
+                </button>
+              </div>
+
+              {error && <p className="message error" role="alert">{error}</p>}
+            </form>
+
+            <div className="workspace-meta">
+              <span>Markets <strong>United States &amp; India</strong></span>
+              <span>Source <strong>Adzuna</strong></span>
+            </div>
+          </>
+        )}
       </main>
     </div>
   );
