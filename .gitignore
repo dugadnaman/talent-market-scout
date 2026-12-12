@@ -1,0 +1,14 @@
+/AGENTS.md
+.env*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+/web/node_modules/
+/web/out/
+/web/.next/
+/private/
+/reports/
+*.pdf
