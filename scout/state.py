@@ -1,9 +1,19 @@
 """Checkpointable graph data."""
 
 from datetime import datetime
-from typing import Literal, TypedDict
+from typing import Annotated, Literal, TypedDict
 
-from scout.models import QA, Attempt, Plan, Posting, Query, Request, Scope
+from scout.models import QA, Attempt, Batch, Plan, Posting, Query, Request, Scope
+from scout.report import BatchResult, Brief, Stats
+
+
+def merge_by_index(
+    previous: dict[int, BatchResult], update: dict[int, BatchResult]
+) -> dict[int, BatchResult]:
+    for index, result in update.items():
+        if index in previous and previous[index] != result:
+            raise ValueError("Conflicting results for the same batch index.")
+    return previous | update
 
 
 class RunError(TypedDict):
@@ -26,6 +36,10 @@ class State(TypedDict, total=False):
     attempts: list[Attempt]
     postings: list[Posting]
     warnings: list[str]
+    batches: list[Batch]
+    results: Annotated[dict[int, BatchResult], merge_by_index]
+    stats: Stats
+    brief: Brief
     status: Literal[
         "running",
         "paused",

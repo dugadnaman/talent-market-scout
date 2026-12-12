@@ -10,9 +10,13 @@ from langgraph.store.base import BaseStore
 from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict
 
+from scout.brief import compose
 from scout.jobs import MAX_HTTP_ATTEMPTS, ProviderError
+from scout.llm import pack_batches
+from scout.metrics import aggregate
 from scout.models import QA, Attempt, NonBlank, Request, Scope
-from scout.ports import Decide, SearchServices
+from scout.ports import AnalysisServices, Decide, SearchServices
+from scout.report import BatchResult, Notes
 from scout.search import allowed_query, collect, excluded_by_constraints, make_plan
 from scout.state import State
 
@@ -88,7 +92,7 @@ def _broaden(state: State) -> State:
 
 def _search_error(state: State, error: ProviderError) -> State:
     guidance = {
-        "auth": "Check the Adzuna application credentials.",
+        "auth": "Check the Gemini and Adzuna application credentials.",
         "config_missing": "Configure the Adzuna application credentials.",
         "budget_exhausted": "The request budget was reached.",
         "tool_invalid": "Try a more specific role and location.",
@@ -150,7 +154,17 @@ def build_graph(
         request = Request.model_validate(state["request"])
         qa = state.get("qa", [])
         rounds = state.get("clarification_rounds", 0)
-        decision = await decide(request.text, list(qa), None)
+        try:
+            decision = await decide(request.text, list(qa), None)
+        except ProviderError as exc:
+            return {
+                "request": request,
+                "status": "failed",
+                "error": {
+                    "code": exc.code,
+                    "message": "Intake could not complete. Check Gemini access and quota, then try again.",
+                },
+            }
         questions = decision.questions or _missing_scope_questions(decision.scope)
         update: State = {
             "request": request,
@@ -182,13 +196,24 @@ def build_graph(
         ["clarify", "plan", "finish"] if search_services else ["clarify", "finish"],
     )
     if search_services is not None:
-        _add_search(graph, search_services)
+        analysis = (
+            search_services if isinstance(search_services, AnalysisServices) else None
+        )
+        _add_search(graph, search_services, dispatch=analysis is not None)
+        if analysis is not None:
+            _add_analysis(graph, analysis)
     graph.add_edge("clarify", "intake")
     graph.add_edge("finish", END)
     return graph.compile(checkpointer=saver, store=store)
 
 
-def _add_search(graph: StateGraph, services: SearchServices) -> None:
+def _add_search(graph: StateGraph, services: SearchServices, *, dispatch: bool) -> None:
+    def route_assess(state: State) -> Literal["broaden", "dispatch", "finish"]:
+        route = _route_assess(state)
+        if route == "finish" and dispatch and state["postings"]:
+            return "dispatch"
+        return route
+
     async def select(state: State) -> State:
         try:
             query = await services.choose(state["plan"], list(state["attempts"]))
@@ -254,5 +279,120 @@ def _add_search(graph: StateGraph, services: SearchServices) -> None:
     graph.add_edge("plan", "select")
     graph.add_edge("select", "fetch")
     graph.add_edge("fetch", "assess")
-    graph.add_conditional_edges("assess", _route_assess)
+    graph.add_conditional_edges(
+        "assess",
+        route_assess,
+        ["broaden", "finish", "dispatch"] if dispatch else ["broaden", "finish"],
+    )
     graph.add_edge("broaden", "select")
+
+
+def _dispatch(state: State) -> State:
+    try:
+        return {"batches": pack_batches(state["postings"])}
+    except ProviderError as exc:
+        return {
+            "status": "failed",
+            "error": {
+                "code": exc.code,
+                "message": "The matched postings could not be batched safely.",
+            },
+        }
+
+
+def _merge(state: State) -> State:
+    scope = state["scope"]
+    currency = scope.currency or ("INR" if scope.country == "in" else "USD")
+    stats = aggregate(
+        state["postings"],
+        state["results"],
+        state["as_of"],
+        currency,
+        partial=state["status"] == "partial",
+    )
+    failures = [
+        result for result in state["results"].values() if result.error is not None
+    ]
+    if not stats.analysed:
+        code = failures[0].error if failures else "model_invalid"
+        return {
+            "status": "failed",
+            "error": {
+                "code": code or "model_invalid",
+                "message": "No posting analyses succeeded. Check Gemini quota and try again.",
+            },
+        }
+    warnings = list(state["warnings"])
+    if failures:
+        codes = ", ".join(
+            sorted({result.error for result in failures if result.error is not None})
+        )
+        warnings.append(f"Skipped {len(failures)} analysis batches ({codes}).")
+    return {
+        "stats": stats,
+        "status": "partial" if failures or state["status"] == "partial" else "running",
+        "warnings": warnings,
+    }
+
+
+def _add_analysis(graph: StateGraph, services: AnalysisServices) -> None:
+    async def extract(state: State) -> State:
+        results = {}
+        stop_code = None
+        for batch in state["batches"]:
+            if stop_code is not None:
+                results[batch.index] = BatchResult(
+                    index=batch.index, rows=[], error=stop_code
+                )
+                continue
+            try:
+                results[batch.index] = await services.extract(batch)
+            except ProviderError as exc:
+                results[batch.index] = BatchResult(
+                    index=batch.index, rows=[], error=exc.code
+                )
+                if exc.code in {"auth", "rate_limit", "budget_exhausted"}:
+                    stop_code = exc.code
+        return {"results": results}
+
+    async def compose_brief(state: State) -> State:
+        stats = state["stats"]
+        warnings = list(state["warnings"])
+        partial = state["status"] == "partial"
+        try:
+            draft = await services.draft(stats, state["plan"])
+        except ProviderError as exc:
+            draft = None
+            warnings.append(f"Used the default brief choices ({exc.code}).")
+            partial = partial or exc.code != "model_invalid"
+        notes = Notes(
+            as_of=state["as_of"],
+            scope=state["scope"],
+            qa=state["qa"],
+            plans=state["plans"],
+            attempts=state["attempts"],
+            fetched=sum(attempt.received for attempt in state["attempts"]),
+            matched=stats.matched,
+            analysed=stats.analysed,
+            warnings=warnings,
+            assumptions=[],
+        )
+        brief = compose(stats, draft, notes, partial=partial)
+        return {"brief": brief, "status": "partial" if partial else "complete"}
+
+    graph.add_node("dispatch", _dispatch)
+    graph.add_node("extract", extract)
+    graph.add_node("merge", _merge)
+    graph.add_node("compose", compose_brief)
+    graph.add_conditional_edges(
+        "dispatch",
+        lambda state: "finish" if state["status"] == "failed" else "extract",
+        ["finish", "extract"],
+    )
+    graph.add_edge("extract", "merge")
+    graph.add_conditional_edges(
+        "merge",
+        lambda state: "finish" if state["status"] == "failed" else "compose",
+        ["finish", "compose"],
+    )
+    graph.add_edge("compose", "finish")

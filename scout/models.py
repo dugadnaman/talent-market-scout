@@ -100,3 +100,10 @@ class Attempt(BaseModel):
     received: int = Field(ge=0)
     added: int = Field(ge=0)
     error: str | None = None
+
+
+class Batch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    index: int = Field(ge=0)
+    items: list[Posting] = Field(min_length=1, max_length=20)

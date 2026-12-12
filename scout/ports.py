@@ -2,7 +2,8 @@
 
 from typing import Protocol, runtime_checkable
 
-from scout.models import QA, Attempt, Decision, Page, Plan, Query
+from scout.models import QA, Attempt, Batch, Decision, Page, Plan, Query
+from scout.report import BatchResult, Draft, Stats
 
 
 class Decide(Protocol):
@@ -22,3 +23,10 @@ class SearchServices(Protocol):
     async def search(self, query: Query, /) -> Page: ...
 
     async def paginate(self, query: Query, page_size: int, /) -> Page: ...
+
+
+@runtime_checkable
+class AnalysisServices(SearchServices, Protocol):
+    async def extract(self, batch: Batch, /) -> BatchResult: ...
+
+    async def draft(self, stats: Stats, plan: Plan, /) -> Draft: ...
