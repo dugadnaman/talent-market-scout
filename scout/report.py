@@ -1,5 +1,6 @@
 """Validated extraction, evidence, and report records."""
 
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Self
 from unicodedata import category
@@ -13,7 +14,7 @@ from pydantic import (
     model_validator,
 )
 
-from scout.models import NonBlank
+from scout.models import QA, Attempt, NonBlank, Plan, Scope
 
 Confidence = Literal["High", "Medium", "Low"]
 Skill = Annotated[
@@ -97,4 +98,72 @@ class Stats(ReportRecord):
             raise ValueError("Pay evidence counts are inconsistent.")
         if self.analysed > self.matched:
             raise ValueError("Analysed count cannot exceed matched postings.")
+        return self
+
+
+class Draft(ReportRecord):
+    focus_key: NonBlank
+    title_index: int = Field(ge=0, strict=True)
+    skill_keys: list[NonBlank] = Field(max_length=5)
+
+
+class Insight(ReportRecord):
+    text: NonBlank
+    metric_key: NonBlank
+    count: int = Field(ge=0)
+    confidence: Confidence
+
+
+class Recommendation(ReportRecord):
+    title: NonBlank
+    annual_band: tuple[str, str] | None = None
+    skills: list[Skill]
+    caveat: str | None = None
+
+
+class Outlook(ReportRecord):
+    label: Literal["Favourable", "Competitive", "Hard to fill"]
+    reason: NonBlank
+
+
+class Notes(ReportRecord):
+    as_of: datetime
+    scope: Scope
+    qa: list[QA]
+    plans: list[Plan] = Field(min_length=1)
+    attempts: list[Attempt]
+    fetched: int = Field(ge=0)
+    matched: int = Field(ge=0)
+    analysed: int = Field(ge=0)
+    warnings: list[str]
+    assumptions: list[str]
+    source_url: str = "https://www.adzuna.co.uk/"
+
+
+class Brief(ReportRecord):
+    summary: NonBlank
+    insights: list[Insight] = Field(min_length=3)
+    recommendations: Recommendation
+    outlook: Outlook
+    notes: Notes
+    stats: Stats
+
+    @model_validator(mode="after")
+    def validate_insight_support(self) -> Self:
+        metrics = {metric.key: metric for metric in self.stats.metrics}
+        for insight in self.insights:
+            metric = metrics.get(insight.metric_key)
+            if (
+                metric is None
+                or insight.count != len(metric.ids)
+                or insight.confidence != metric.confidence
+            ):
+                raise ValueError(
+                    "Every insight must match its metric's evidence and confidence."
+                )
+        if (self.notes.matched, self.notes.analysed) != (
+            self.stats.matched,
+            self.stats.analysed,
+        ):
+            raise ValueError("Run notes must agree with analysed and matched counts.")
         return self
