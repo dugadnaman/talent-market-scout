@@ -1,0 +1,850 @@
+{
+  "summary": "The search matched 30 unique relevant postings in the requested market. Comparable advertised pay was unavailable.",
+  "insights": [
+    {
+      "text": "The search found 30 unique relevant postings.",
+      "metric_key": "volume",
+      "count": 30,
+      "confidence": "High"
+    },
+    {
+      "text": "Median annual pay is unavailable for this sample.",
+      "metric_key": "median",
+      "count": 0,
+      "confidence": "Low"
+    },
+    {
+      "text": "back-end appeared in 5 of 30 successfully analysed snippets with text.",
+      "metric_key": "skill/back-end",
+      "count": 5,
+      "confidence": "Low"
+    },
+    {
+      "text": "0 of 30 postings disclosed pay (0.0%).",
+      "metric_key": "disclosure",
+      "count": 0,
+      "confidence": "Low"
+    },
+    {
+      "text": "24 of 30 dated postings were published in the last 14 days.",
+      "metric_key": "recent_14",
+      "count": 24,
+      "confidence": "Medium"
+    }
+  ],
+  "recommendations": {
+    "title": "Full Stack Developer",
+    "annual_band": null,
+    "skills": [
+      "back-end",
+      "DevOps",
+      "front-end",
+      "full-stack",
+      "machine learning"
+    ],
+    "caveat": "An annual pay band requires at least three comparable postings."
+  },
+  "outlook": {
+    "label": "Competitive",
+    "reason": "24 postings dated within 14 days, from 30 dated postings. Candidate supply is unobserved."
+  },
+  "notes": {
+    "as_of": "2026-12-12T18:28:48.105039Z",
+    "scope": {
+      "role": "Software Engineer",
+      "location": "Texas, US",
+      "country": "us",
+      "seniority": null,
+      "mode": null,
+      "currency": null
+    },
+    "qa": [
+      {
+        "question": "Could you please specify the engineering discipline (e.g., Software, Mechanical, Civil)?",
+        "answer": "Software Engineer"
+      },
+      {
+        "question": "Which city or metropolitan area in Texas are you targeting?",
+        "answer": "Statewide Texas, USA. Search all cities in Texas."
+      }
+    ],
+    "plans": [
+      {
+        "titles": [
+          "Software Engineer",
+          "Full Stack Developer",
+          "Backend Engineer"
+        ],
+        "location": "Texas, US",
+        "country": "us",
+        "days": 30,
+        "target": 30
+      }
+    ],
+    "attempts": [
+      {
+        "query": {
+          "title": "Software Engineer",
+          "location": "Texas, US",
+          "country": "us",
+          "days": 30,
+          "page": 1
+        },
+        "received": 30,
+        "added": 29,
+        "error": null
+      },
+      {
+        "query": {
+          "title": "Software Engineer",
+          "location": "Texas, US",
+          "country": "us",
+          "days": 30,
+          "page": 2
+        },
+        "received": 30,
+        "added": 1,
+        "error": null
+      }
+    ],
+    "fetched": 60,
+    "matched": 30,
+    "analysed": 30,
+    "warnings": [],
+    "assumptions": [
+      "Adzuna coverage and search ranking limit the sample. Counts describe unique matched ads.",
+      "Job descriptions may be truncated. Skill frequencies use successfully analysed snippets with text.",
+      "Comparable pay uses annualized salary midpoints and excludes unverified units, currencies, and estimates.",
+      "Annualization assumes 2,080 hours, 52 weeks, and 12 months per year. No exchange rates are applied.",
+      "Confidence reflects sample size and evidence coverage."
+    ],
+    "source_url": "https://www.adzuna.co.uk/"
+  },
+  "stats": {
+    "matched": 30,
+    "analysed": 30,
+    "disclosure_count": 0,
+    "comparable_count": 0,
+    "currency": "USD",
+    "metrics": [
+      {
+        "key": "volume",
+        "value": "30",
+        "ids": [
+          "5965013914",
+          "5972180668",
+          "5975947797",
+          "5977636638",
+          "5977898917",
+          "5979125278",
+          "5989969575",
+          "5989969751",
+          "5989970167",
+          "5991432659",
+          "5992672821",
+          "5992738610",
+          "5994422570",
+          "5994771972",
+          "5994772344",
+          "5994772531",
+          "5996233668",
+          "5996233695",
+          "5996234281",
+          "5996234394",
+          "5996272924",
+          "5996272946",
+          "5996272974",
+          "5996272986",
+          "5998542776",
+          "5998727785",
+          "5998828680",
+          "5998828794",
+          "6000488072",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "High"
+      },
+      {
+        "key": "recent_7",
+        "value": "20",
+        "ids": [
+          "5992672821",
+          "5992738610",
+          "5994422570",
+          "5994771972",
+          "5994772344",
+          "5994772531",
+          "5996233668",
+          "5996233695",
+          "5996234281",
+          "5996234394",
+          "5996272924",
+          "5996272946",
+          "5996272974",
+          "5996272986",
+          "5998542776",
+          "5998727785",
+          "5998828680",
+          "5998828794",
+          "6000488072",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "Medium"
+      },
+      {
+        "key": "recent_14",
+        "value": "24",
+        "ids": [
+          "5989969575",
+          "5989969751",
+          "5989970167",
+          "5991432659",
+          "5992672821",
+          "5992738610",
+          "5994422570",
+          "5994771972",
+          "5994772344",
+          "5994772531",
+          "5996233668",
+          "5996233695",
+          "5996234281",
+          "5996234394",
+          "5996272924",
+          "5996272946",
+          "5996272974",
+          "5996272986",
+          "5998542776",
+          "5998727785",
+          "5998828680",
+          "5998828794",
+          "6000488072",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "Medium"
+      },
+      {
+        "key": "recent_30",
+        "value": "30",
+        "ids": [
+          "5965013914",
+          "5972180668",
+          "5975947797",
+          "5977636638",
+          "5977898917",
+          "5979125278",
+          "5989969575",
+          "5989969751",
+          "5989970167",
+          "5991432659",
+          "5992672821",
+          "5992738610",
+          "5994422570",
+          "5994771972",
+          "5994772344",
+          "5994772531",
+          "5996233668",
+          "5996233695",
+          "5996234281",
+          "5996234394",
+          "5996272924",
+          "5996272946",
+          "5996272974",
+          "5996272986",
+          "5998542776",
+          "5998727785",
+          "5998828680",
+          "5998828794",
+          "6000488072",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "High"
+      },
+      {
+        "key": "employer/DataAnnotation",
+        "value": "5",
+        "ids": [
+          "5977636638",
+          "5977898917",
+          "5979125278",
+          "5992738610",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "employer/IBM",
+        "value": "4",
+        "ids": [
+          "5996272924",
+          "5996272946",
+          "5996272974",
+          "5996272986"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "employer/Judge Group, Inc.",
+        "value": "4",
+        "ids": [
+          "5989969575",
+          "5989970167",
+          "5998828794",
+          "6000488072"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "employer/dbt Labs",
+        "value": "3",
+        "ids": [
+          "5996233668",
+          "5996233695",
+          "5996234394"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "employer/Housecall Pro",
+        "value": "3",
+        "ids": [
+          "5994771972",
+          "5994772344",
+          "5994772531"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "disclosure",
+        "value": "0.0",
+        "ids": [],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "median",
+        "value": null,
+        "ids": [],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "q1",
+        "value": null,
+        "ids": [],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "q3",
+        "value": null,
+        "ids": [],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/back-end",
+        "value": "5",
+        "ids": [
+          "5977636638",
+          "5977898917",
+          "5979125278",
+          "5992738610",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/DevOps",
+        "value": "5",
+        "ids": [
+          "5977636638",
+          "5977898917",
+          "5979125278",
+          "5992738610",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/front-end",
+        "value": "5",
+        "ids": [
+          "5977636638",
+          "5977898917",
+          "5979125278",
+          "5992738610",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/full-stack",
+        "value": "5",
+        "ids": [
+          "5977636638",
+          "5977898917",
+          "5979125278",
+          "5992738610",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/machine learning",
+        "value": "5",
+        "ids": [
+          "5977636638",
+          "5977898917",
+          "5979125278",
+          "5992738610",
+          "6001528497"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/Linux",
+        "value": "3",
+        "ids": [
+          "5989969751",
+          "5994422570",
+          "5998542776"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/C++",
+        "value": "2",
+        "ids": [
+          "5994422570",
+          "5998542776"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/Java",
+        "value": "2",
+        "ids": [
+          "5996234281",
+          "6000488072"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/3D scanning",
+        "value": "1",
+        "ids": [
+          "5992672821"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      },
+      {
+        "key": "skill/Algorithms",
+        "value": "1",
+        "ids": [
+          "5994422570"
+        ],
+        "denominator": 30,
+        "confidence": "Low"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "5965013914",
+        "url": null,
+        "employer": "SpaceX",
+        "age_days": 29,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5972180668",
+        "url": null,
+        "employer": "SpaceX",
+        "age_days": 23,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5975947797",
+        "url": null,
+        "employer": "Jobot",
+        "age_days": 19,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "TypeScript"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5977636638",
+        "url": null,
+        "employer": "DataAnnotation",
+        "age_days": 18,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "back-end",
+          "DevOps",
+          "front-end",
+          "full-stack",
+          "machine learning"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5977898917",
+        "url": null,
+        "employer": "DataAnnotation",
+        "age_days": 17,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "back-end",
+          "DevOps",
+          "front-end",
+          "full-stack",
+          "machine learning"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5979125278",
+        "url": null,
+        "employer": "DataAnnotation",
+        "age_days": 16,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "back-end",
+          "DevOps",
+          "front-end",
+          "full-stack",
+          "machine learning"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5989969575",
+        "url": null,
+        "employer": "Judge Group, Inc.",
+        "age_days": 8,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5989969751",
+        "url": null,
+        "employer": "Actalent",
+        "age_days": 8,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "C",
+          "embedded software development",
+          "Linux",
+          "PCI Express"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5989970167",
+        "url": null,
+        "employer": "Judge Group, Inc.",
+        "age_days": 8,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "Babel",
+          "CSS3",
+          "ES6",
+          "Flux",
+          "Git",
+          "HTML5",
+          "JavaScript",
+          "NPM",
+          "React.js",
+          "Redux",
+          "Webpack"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5991432659",
+        "url": null,
+        "employer": "Harris Corporation",
+        "age_days": 7,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5992672821",
+        "url": null,
+        "employer": "Peterson Technology Partners",
+        "age_days": 6,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "3D scanning",
+          "CAD",
+          "CAM",
+          "geometry processing",
+          "interactive visualization"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5992738610",
+        "url": null,
+        "employer": "DataAnnotation",
+        "age_days": 6,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "back-end",
+          "DevOps",
+          "front-end",
+          "full-stack",
+          "machine learning"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5994422570",
+        "url": null,
+        "employer": "Jobot",
+        "age_days": 4,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "Algorithms",
+          "C++",
+          "Data Structure",
+          "Linux",
+          "Rust"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5994771972",
+        "url": null,
+        "employer": "Housecall Pro",
+        "age_days": 4,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5994772344",
+        "url": null,
+        "employer": "Housecall Pro",
+        "age_days": 4,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5994772531",
+        "url": null,
+        "employer": "Housecall Pro",
+        "age_days": 4,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5996233668",
+        "url": null,
+        "employer": "dbt Labs",
+        "age_days": 3,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5996233695",
+        "url": null,
+        "employer": "dbt Labs",
+        "age_days": 3,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5996234281",
+        "url": null,
+        "employer": "Charles Schwab",
+        "age_days": 3,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "Java"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5996234394",
+        "url": null,
+        "employer": "dbt Labs",
+        "age_days": 3,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5996272924",
+        "url": null,
+        "employer": "IBM",
+        "age_days": 3,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5996272946",
+        "url": null,
+        "employer": "IBM",
+        "age_days": 3,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5996272974",
+        "url": null,
+        "employer": "IBM",
+        "age_days": 3,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5996272986",
+        "url": null,
+        "employer": "IBM",
+        "age_days": 3,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5998542776",
+        "url": null,
+        "employer": "Apex Systems",
+        "age_days": 2,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "C++",
+          "Linux"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5998727785",
+        "url": null,
+        "employer": "Eliassen Group",
+        "age_days": 2,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "Automation"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5998828680",
+        "url": null,
+        "employer": "Robert Half",
+        "age_days": 2,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "Microsoft 365",
+          "Power Platform",
+          "SharePoint",
+          "SharePoint Online"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "5998828794",
+        "url": null,
+        "employer": "Judge Group, Inc.",
+        "age_days": 2,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "6000488072",
+        "url": null,
+        "employer": "Judge Group, Inc.",
+        "age_days": 1,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "AWS",
+          "Java",
+          "Microservices",
+          "Spring Boot"
+        ],
+        "has_text": true
+      },
+      {
+        "id": "6001528497",
+        "url": null,
+        "employer": "DataAnnotation",
+        "age_days": 0,
+        "annual_mid": null,
+        "pay_exclusion": "prediction_unknown",
+        "skills": [
+          "Back-end",
+          "DevOps",
+          "Front-end",
+          "Full-stack",
+          "Machine Learning",
+          "Software Engineering"
+        ],
+        "has_text": true
+      }
+    ]
+  }
+}

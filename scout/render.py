@@ -80,8 +80,8 @@ def markdown(brief: Brief) -> str:
         ]
     )
     for pair in notes.qa:
-        lines.append(f"- **Question** · {_text(pair.question)}  ")
-        lines.append(f"  **Answer** · {_text(pair.answer)}")
+        lines.append(f"- **Question** · {_text(pair.question)}")
+        lines.append(f"  - **Answer** · {_text(pair.answer)}")
     if not notes.qa:
         lines.append("- None asked.")
     lines.extend(["", "### Search plans", ""])
