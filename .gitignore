@@ -12,3 +12,6 @@ __pycache__/
 /private/
 /reports/
 *.pdf
+
+# macOS file metadata
+.DS_Store

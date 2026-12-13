@@ -111,7 +111,7 @@ flowchart TD
 
 In the Chicago sample, Adzuna returned 60 rows across two pages. After filtering and deduplication, 30 ads matched (`50.0%` confirmed pay disclosure across 15 comparable postings, median `USD 88,363`). Thirteen of the 30 dated ads fell within the 14-day window. The JSON metric `recent_14` lists those 13 supporting IDs. Confidence is Medium because there are at least 10 supporting ads and sufficient date coverage, while High would require at least 30 supporting ads.
 
-A pay figure needs confirmed employer disclosure, valid bounds, a verified pay period, and matching currency. The quartiles and recommended pay band need at least three comparable ads. Unavailable salary data remains visible as a gap in the report.
+A pay figure needs a non-predicted salary flag, valid bounds, a supported pay period, and matching currency. When Adzuna omits the period or currency, the application assumes annual pay in the endpoint country's local currency (USD or INR) and records this assumption in the report. The quartiles and recommended pay band need at least three comparable ads. Unavailable salary data remains visible as a gap in the report.
 
 ## Tests and build
 
