@@ -2,6 +2,8 @@
 
 Talent Market Scout turns a hiring request into a brief on demand, advertised pay, and requested skills. It uses real Adzuna postings from the United States and India. Ambiguous requests pause for clarification before any jobs query runs. Use the browser or CLI, then export the brief as JSON and Markdown.
 
+Try the [deployed app](https://talent-market-scout-rt3q.onrender.com/). The free service may take around a minute to wake up.
+
 ## Sample reports
 
 | Request | What happened | Report |
