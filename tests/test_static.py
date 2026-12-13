@@ -18,7 +18,7 @@ def test_static_mount_serves_assets_after_api_routes(tmp_path, monkeypatch):
     monkeypatch.setattr(api, "STATIC_EXPORT", export)
 
     async def run():
-        async with _client(api.create_app(Settings(), hosted=True)) as client:
+        async with _client(api.create_app(Settings())) as client:
             page = await client.get("/")
             assert page.status_code == 200
             assert "text/html" in page.headers["content-type"]
@@ -45,28 +45,20 @@ def test_incomplete_export_keeps_api_only_mode(tmp_path, monkeypatch):
     asyncio.run(run())
 
 
-def test_hosted_demo_rejects_incorrect_code_and_restart_expires_run(
+def test_static_run_starts_without_demo_code_and_restart_expires_run(
     tmp_path, monkeypatch
 ):
     (tmp_path / "index.html").write_text("<h1>Talent Market Scout</h1>")
     monkeypatch.setattr(api, "STATIC_EXPORT", tmp_path)
-    settings = Settings(live_enabled=True, demo_code="isolated-test-code")
+    settings = Settings(live_enabled=True)
 
     def app():
-        return api.create_app(settings, hosted=True, factory=FakeFactory())
+        return api.create_app(settings, factory=FakeFactory())
 
     async def run():
         async with _client(app()) as client:
             request = {"text": "Engineer, Texas", "target": 1}
-            denied = await client.post(
-                "/api/runs", json=request, headers={"X-Demo-Code": "wrong"}
-            )
-            assert denied.status_code == 403
-            started = await client.post(
-                "/api/runs",
-                json=request,
-                headers={"X-Demo-Code": "isolated-test-code"},
-            )
+            started = await client.post("/api/runs", json=request)
             assert started.status_code == 202
             url, headers = _access(started.json())
             assert (await _poll(client, url, headers, {"paused"}))["pause"][

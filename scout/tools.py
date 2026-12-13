@@ -88,7 +88,11 @@ class JobsTool:
                         self._selected = query
                         self._page_size = min(30, plan.target)
                         return query
-            prompt += "\nYour previous response was invalid. Return one valid search_jobs call."
+            prompt += (
+                "\nYour previous response was invalid. Return one valid search_jobs call "
+                "matching location, country, and days from the plan, a listed title, and "
+                "page 1 (or the next page of an already-executed query)."
+            )
         raise ProviderError("tool_invalid")
 
     async def search(self, query: Query) -> Page:

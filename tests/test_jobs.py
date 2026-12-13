@@ -217,3 +217,40 @@ def test_malformed_rows_are_counted_and_missing_pay_metadata_stays_unknown():
         assert disclosed.period == "year"
 
     asyncio.run(run())
+
+
+def test_india_salary_defaults_and_string_predicted_flags():
+    in_query = QUERY.model_copy(update={"country": "in", "location": "Bangalore"})
+    payload = {
+        "count": 2,
+        "results": [
+            {
+                "id": "in-real",
+                "title": "AI Engineer",
+                "location": {"area": ["India", "Karnataka", "Bangalore"]},
+                "salary_min": 1500000,
+                "salary_max": 2200000,
+                "salary_is_predicted": "0",
+            },
+            {
+                "id": "in-pred",
+                "title": "AI Engineer",
+                "location": {"area": ["India", "Karnataka", "Bangalore"]},
+                "salary_min": 1200000,
+                "salary_max": 1200000,
+                "salary_is_predicted": "1",
+            },
+        ],
+    }
+
+    async def run():
+        transport = httpx.MockTransport(lambda _: httpx.Response(200, json=payload))
+        async with httpx.AsyncClient(transport=transport) as client:
+            page = await AdzunaSearch(client, SETTINGS).search(in_query)
+        real_post, pred_post = page.items
+        assert real_post.currency == "INR" and real_post.period == "year"
+        assert real_post.predicted is False
+        assert pred_post.currency == "INR" and pred_post.period == "year"
+        assert pred_post.predicted is True
+
+    asyncio.run(run())

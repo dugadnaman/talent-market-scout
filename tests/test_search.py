@@ -228,6 +228,43 @@ def test_place_aliases_match_multiword_cities_and_indian_renames():
     gurgaon_post = _posting(2, title="Data Analyst", place="India, Haryana, Gurgaon")
     assert collect([], Page(items=[gurgaon_post]), gurgaon_scope) == [gurgaon_post]
 
+    sf_scope = Scope(role="Data Analyst", location="SF, CA", country="us")
+    sf_post = _posting(3, title="Data Analyst", place="US, California, San Francisco")
+    assert collect([], Page(items=[sf_post]), sf_scope) == [sf_post]
+
+    delhi_scope = Scope(role="Data Analyst", location="New Delhi", country="in")
+    delhi_post = _posting(4, title="Data Analyst", place="India, Delhi")
+    assert collect([], Page(items=[delhi_post]), delhi_scope) == [delhi_post]
+
+
+def test_constraint_excluded_empty_search_reports_actionable_guidance():
+    scope = Scope(
+        role="AI Engineer",
+        location="Bangalore",
+        country="in",
+        seniority="fresher",
+        mode="hybrid",
+    )
+
+    class ConstrainedServices(Services):
+        async def decide(self, text, qa, preference):
+            return Decision(scope=scope)
+
+    page = Page(
+        items=[
+            _posting(1, title="AI Engineer", place="India, Karnataka, Bangalore"),
+        ]
+    )
+    result = asyncio.run(
+        _graph(ConstrainedServices(page, page, page)).ainvoke(
+            {"request": Request(text="AI Engineer, Bangalore fresher hybrid")},
+            _config("constrained-empty"),
+        )
+    )
+    assert result["status"] == "insufficient"
+    assert result["error"]["code"] == "no_matches"
+    assert "seniority or work mode" in result["error"]["message"]
+
 
 def test_six_http_attempt_ceiling_counts_transport_retries():
     statuses = iter([429, 200, 200, 429, 200, 200])

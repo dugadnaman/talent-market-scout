@@ -18,7 +18,7 @@ def _app(transport):
         async with httpx.AsyncClient(transport=transport) as client:
             yield Services(FakeModel(), AdzunaSearch(client, SETTINGS), RunBudget())
 
-    return create_app(SETTINGS, factory=factory, hosted=False)
+    return create_app(SETTINGS, factory=factory)
 
 
 def test_no_review_by_default_and_approval_edits_reach_the_jobs_tool():

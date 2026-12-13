@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Fo
 import RunPanel from "../components/RunPanel";
 import {
   ApiError, clearCurrencyPreference, clearRunAccess, parseRunAccess, profileForOptIn,
-  saveDemoCode, saveRunAccess, startRun, storedDemoCode, storedProfile, storedRun,
-  subscribeDemoCode, subscribeProfile, subscribeRunAccess, type RunAccess,
+  saveRunAccess, startRun, storedProfile, storedRun, subscribeProfile, subscribeRunAccess,
+  type RunAccess,
 } from "../lib/api";
 
 const EXAMPLES = ["Data Analyst, Chicago", "Engineer, Texas", "AI Engineer, Bangalore"];
@@ -14,10 +14,6 @@ const EMPTY_STORAGE = () => null;
 
 export default function Home() {
   const [request, setRequest] = useState("");
-  const savedDemoCode = useSyncExternalStore(subscribeDemoCode, storedDemoCode, EMPTY_STORAGE) ?? "";
-  const [demoCode, setDemoCode] = useState<string | null>(null);
-  const effectiveDemoCode = demoCode ?? savedDemoCode;
-  const [accessOpen, setAccessOpen] = useState(false);
   const [review, setReview] = useState(false);
   const [remember, setRemember] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -32,7 +28,6 @@ export default function Home() {
   const startRequest = useRef<AbortController | null>(null);
   const startCooldown = useRef<ReturnType<typeof setTimeout> | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const demoInput = useRef<HTMLInputElement>(null);
   const stored = useSyncExternalStore(subscribeRunAccess, storedRun, EMPTY_STORAGE);
   const savedRun = parseRunAccess(stored);
   const access = memoryRun ?? (savedRun?.run_id === dismissed ? null : savedRun);
@@ -65,18 +60,13 @@ export default function Home() {
     setError("");
     try {
       const profileToken = remember ? profileForOptIn() : undefined;
-      const started = await startRun({ text, review, remember }, effectiveDemoCode, controller.signal, profileToken);
+      const started = await startRun({ text, review, remember }, controller.signal, profileToken);
       if (controller.signal.aborted) return;
-      if (effectiveDemoCode) saveDemoCode(effectiveDemoCode);
       setMemoryRun(started);
       setSaved(saveRunAccess(started));
     } catch (cause) {
       if (controller.signal.aborted) return;
-      if (cause instanceof ApiError && cause.status === 403) {
-        setAccessOpen(true);
-        setError("Enter the demo access code below to run a live hosted scan.");
-        setTimeout(() => demoInput.current?.focus(), 0);
-      } else if (cause instanceof ApiError && cause.status === 429) {
+      if (cause instanceof ApiError && cause.status === 429) {
         const seconds = cause.retryAfter || 2;
         setCooling(true);
         setError(`${cause.message} Retry in ${seconds} second${seconds === 1 ? "" : "s"}.`);
@@ -152,6 +142,12 @@ export default function Home() {
                 aria-describedby="request-hint request-count"
                 placeholder="e.g. Senior Data Analyst in Bangalore, India"
                 onChange={(event) => setRequest(event.target.value)}
+                onKeyDown={(event) => {
+                  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
               />
               <p id="request-hint" className="hint">Include the role and location. Add seniority or work mode if it matters.</p>
 
@@ -185,24 +181,6 @@ export default function Home() {
               {preferenceMessage && <p className="message accepted" role="status">{preferenceMessage}</p>}
 
               <div className="form-actions">
-                <details className="access" open={accessOpen} onToggle={(event) => setAccessOpen(event.currentTarget.open)}>
-                  <summary>Demo access</summary>
-                  <label className="sr-only" htmlFor="demo-code">Demo code</label>
-                  <input
-                    id="demo-code"
-                    ref={demoInput}
-                    type="password"
-                    autoComplete="off"
-                    placeholder="Demo code, if required"
-                    value={effectiveDemoCode}
-                    disabled={locked}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setDemoCode(value);
-                      saveDemoCode(value);
-                    }}
-                  />
-                </details>
                 <button className="submit" type="submit" disabled={!length || length > REQUEST_LIMIT || locked || cooling}>
                   {pending ? "Starting…" : "Analyse market"}
                   <span aria-hidden="true">{pending ? "·" : "→"}</span>

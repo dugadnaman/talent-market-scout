@@ -1,7 +1,5 @@
 export const ACTIVE_RUN_KEY = "scout.active-run";
 const ACTIVE_RUN_EVENT = "scout:active-run";
-const DEMO_CODE_KEY = "scout.demo-code";
-const DEMO_CODE_EVENT = "scout:demo-code";
 const PROFILE_KEY = "scout.currency-profile";
 const PROFILE_EVENT = "scout:currency-profile";
 
@@ -93,9 +91,8 @@ async function jsonRequest(path: string, init: RequestInit): Promise<unknown> {
   return body;
 }
 
-export async function startRun(input: MarketRequest, demoCode: string, signal?: AbortSignal, profileToken?: string): Promise<StartedRun> {
+export async function startRun(input: MarketRequest, signal?: AbortSignal, profileToken?: string): Promise<StartedRun> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (demoCode) headers["X-Demo-Code"] = demoCode;
   if (input.remember && profileToken) headers["X-Profile-Token"] = profileToken;
   const body = await jsonRequest("/api/runs", { method: "POST", headers, body: JSON.stringify(input), signal });
   if (!isRecord(body) || typeof body.run_id !== "string" || !body.run_id
@@ -174,23 +171,6 @@ export function saveRunAccess({ run_id, token }: RunAccess): boolean {
 export function clearRunAccess() {
   try { sessionStorage.removeItem(ACTIVE_RUN_KEY); } catch { /* Storage is unavailable. */ }
   window.dispatchEvent(new Event(ACTIVE_RUN_EVENT));
-}
-
-export function storedDemoCode(): string | null {
-  try { return sessionStorage.getItem(DEMO_CODE_KEY); } catch { return null; }
-}
-
-export function subscribeDemoCode(notify: () => void) {
-  window.addEventListener(DEMO_CODE_EVENT, notify);
-  return () => window.removeEventListener(DEMO_CODE_EVENT, notify);
-}
-
-export function saveDemoCode(code: string) {
-  try {
-    if (code) sessionStorage.setItem(DEMO_CODE_KEY, code);
-    else sessionStorage.removeItem(DEMO_CODE_KEY);
-    window.dispatchEvent(new Event(DEMO_CODE_EVENT));
-  } catch { /* Storage is unavailable. */ }
 }
 
 

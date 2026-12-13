@@ -19,7 +19,6 @@ class Settings(BaseModel):
     adzuna_app_id: SecretStr | None = None
     adzuna_app_key: SecretStr | None = None
     live_enabled: bool = False
-    demo_code: SecretStr | None = None
 
 
 def load_settings() -> Settings:
@@ -30,5 +29,4 @@ def load_settings() -> Settings:
         adzuna_app_id=values.get("ADZUNA_APP_ID") or None,
         adzuna_app_key=values.get("ADZUNA_APP_KEY") or None,
         live_enabled=(values.get("LIVE_ENABLED") or "").strip().lower() == "true",
-        demo_code=values.get("DEMO_CODE") or None,
     )

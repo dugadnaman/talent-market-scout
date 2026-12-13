@@ -6,6 +6,10 @@ from collections.abc import Sequence
 from scout.models import Attempt, Page, Plan, Posting, Query, Scope
 
 _TOKEN = re.compile(r"[^\W_]+[+#]*")
+_PLACE_PHRASES = (
+    (re.compile(r"\bnew\s+delhi\b", re.IGNORECASE), "delhi"),
+    (re.compile(r"\bdelhi\s+ncr\b", re.IGNORECASE), "delhi"),
+)
 _PLACE_ALIASES = {
     "bangalore": "bengaluru",
     "gurugram": "gurgaon",
@@ -18,6 +22,7 @@ _PLACE_ALIASES = {
     "sf": "san francisco",
     "la": "los angeles",
     "wa": "washington",
+    "dc": "washington",
     "ma": "massachusetts",
     "il": "illinois",
     "tx": "texas",
@@ -96,7 +101,10 @@ def allowed_query(query: Query, plan: Plan, history: Sequence[Attempt]) -> bool:
 
 
 def _place_tokens(text: str) -> set[str]:
-    expanded = " ".join(_PLACE_ALIASES.get(word, word) for word in _tokens(text))
+    normalized = text
+    for pattern, replacement in _PLACE_PHRASES:
+        normalized = pattern.sub(replacement, normalized)
+    expanded = " ".join(_PLACE_ALIASES.get(word, word) for word in _tokens(normalized))
     return set(_tokens(expanded))
 
 

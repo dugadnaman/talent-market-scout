@@ -29,7 +29,7 @@ from scout.runtime import MAX_ACTIVE_SECONDS, RunBudget
 
 IDLE_SECONDS = 30 * 60
 START_WINDOW = 60 * 60
-START_LIMIT = 6
+START_LIMIT = 30
 logger = logging.getLogger(__name__)
 
 RunStatus = Literal[

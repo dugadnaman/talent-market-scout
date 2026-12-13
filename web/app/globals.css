@@ -118,12 +118,9 @@ button:not(:disabled), summary { cursor: pointer; }
   border-top: 1px solid var(--line);
   display: flex;
   gap: 1rem;
-  justify-content: space-between;
-  align-items: flex-start;
+  justify-content: flex-end;
+  align-items: center;
 }
-.access { flex: 1; min-width: 0; font-size: .78rem; }
-.access summary { width: fit-content; padding-block: .8rem; color: var(--muted); }
-.access input { display: block; width: min(100%, 16rem); border: 1px solid #aebfb8; padding: .55rem .65rem; border-radius: .22rem; }
 .submit {
   background: var(--teal);
   color: #fff;
@@ -159,10 +156,6 @@ button:not(:disabled), summary { cursor: pointer; }
   .main-content { padding-top: 3rem; }
   .intro { margin-bottom: 1.45rem; }
   .examples > span { width: 100%; margin-bottom: .1rem; }
-  .form-actions { flex-wrap: wrap; }
-  .access { flex-basis: 100%; }
-  .access summary { padding-block: .15rem; }
-  .access input { margin-top: .55rem; }
   .submit { width: 100%; }
 }
 

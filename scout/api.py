@@ -1,11 +1,9 @@
 """Same-origin HTTP API for Talent Market Scout runs."""
 
 import asyncio
-import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-from secrets import compare_digest
 from time import monotonic
 from typing import Annotated
 
@@ -61,16 +59,11 @@ def create_app(
     settings: Settings | None = None,
     *,
     factory: ResourceFactory | None = None,
-    hosted: bool | None = None,
     clock: Callable[[], float] = monotonic,
     idle_seconds: float = IDLE_SECONDS,
     active_seconds: float = MAX_ACTIVE_SECONDS,
 ) -> FastAPI:
     settings = settings if settings is not None else load_settings()
-    if hosted is None:
-        hosted = any(
-            os.getenv(name, "").lower() == "true" for name in ("RENDER", "SCOUT_HOSTED")
-        )
     providers_configured = factory is not None or bool(
         settings.gemini_api_key and settings.adzuna_app_id and settings.adzuna_app_key
     )
@@ -137,25 +130,12 @@ def create_app(
     @app.post("/api/runs", status_code=202)
     async def start(
         request: Request,
-        x_demo_code: Annotated[str | None, Header()] = None,
         x_profile_token: Annotated[str | None, Header()] = None,
     ) -> dict:
-        demo_code = settings.demo_code
-        if (
-            not settings.live_enabled
-            or not providers_configured
-            or (hosted and not demo_code)
-        ):
+        if not settings.live_enabled or not providers_configured:
             raise RunRejected(
-                503, "Live runs are unavailable. Check provider and demo configuration."
+                503, "Live runs are unavailable. Check provider configuration."
             )
-        if demo_code is not None and (
-            not x_demo_code
-            or not compare_digest(
-                x_demo_code.encode(), demo_code.get_secret_value().encode()
-            )
-        ):
-            raise RunRejected(403, "Invalid demo code.")
         profile = (
             profiles.open(require_profile(x_profile_token))
             if request.remember

@@ -90,7 +90,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             settings.gemini_api_key,
             settings.adzuna_app_id,
             settings.adzuna_app_key,
-            settings.demo_code,
         )
         if value is not None
     ]

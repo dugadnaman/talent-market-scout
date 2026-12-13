@@ -244,7 +244,7 @@ def test_active_timeout_cancels_provider_wait_and_closes_resources():
     asyncio.run(run())
 
 
-def test_start_quota_is_six_per_rolling_hour_even_with_paused_runs():
+def test_start_quota_is_bounded_per_rolling_hour_even_with_paused_runs():
     async def run():
         now = [0.0]
         factory = FakeFactory()
@@ -252,7 +252,7 @@ def test_start_quota_is_six_per_rolling_hour_even_with_paused_runs():
             Settings(live_enabled=True), factory=factory, clock=lambda: now[0]
         )
         async with _client(app) as client:
-            for _ in range(6):
+            for _ in range(30):
                 response = await client.post(START, json={"text": "Engineer, Texas"})
                 assert response.status_code == 202
                 await _poll(client, *_access(response.json()), {"paused"})
@@ -268,39 +268,20 @@ def test_start_quota_is_six_per_rolling_hour_even_with_paused_runs():
     asyncio.run(run())
 
 
-def test_hosted_live_gate_and_health():
+def test_live_gate_and_health():
     async def run():
         factory = FakeFactory()
-        for settings, hosted in (
-            (Settings(), False),
-            (Settings(live_enabled=True), True),
-        ):
-            async with _client(
-                create_app(settings, hosted=hosted, factory=factory)
-            ) as client:
-                assert (await client.get("/health")).json() == {"ok": True}
-                assert (
-                    await client.post(START, json={"text": "Engineer, Texas"})
-                ).status_code == 503
-        settings = Settings(live_enabled=True, demo_code="demo-secret")
+        async with _client(create_app(Settings(), factory=factory)) as client:
+            assert (await client.get("/health")).json() == {"ok": True}
+            assert (
+                await client.post(START, json={"text": "Engineer, Texas"})
+            ).status_code == 503
         async with _client(
-            create_app(settings, hosted=True, factory=factory)
+            create_app(Settings(live_enabled=True), factory=factory)
         ) as client:
-            bad = await client.post(
-                START,
-                json={"text": "Engineer, Texas"},
-                headers={"X-Demo-Code": "wrong"},
-            )
-            assert bad.status_code == 403
-            invalid = await client.post(
-                START, json={"text": "  "}, headers={"X-Demo-Code": "demo-secret"}
-            )
+            invalid = await client.post(START, json={"text": "  "})
             assert invalid.status_code == 422
-            response = await client.post(
-                START,
-                json={"text": "Engineer, Texas"},
-                headers={"X-Demo-Code": "demo-secret"},
-            )
+            response = await client.post(START, json={"text": "Engineer, Texas"})
             assert response.status_code == 202
 
     asyncio.run(run())

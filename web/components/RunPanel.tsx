@@ -201,7 +201,7 @@ export default function RunPanel({ access, saved, onRestart, onExpired }: {
           return;
         }
         setPollError(cause instanceof Error ? cause.message : "Could not read the run status.");
-        if (currentStatus === "running") {
+        if (!currentStatus || currentStatus === "running") {
           const wait = cause instanceof ApiError && cause.status === 429 ? cause.retryAfter * 1_000 : 0;
           timer = setTimeout(poll, Math.max(wait, POLL_INTERVAL));
         }

@@ -33,9 +33,8 @@ Set these values in the repository-root `.env`. Keep the template and local cred
 | `GEMINI_MODEL` | Defaults to `gemini-3.1-flash-lite`. Verify your selected model supports tools and structured responses. |
 | `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` | Adzuna application credentials |
 | `LIVE_ENABLED` | Defaults to `false`. Set to `true` only after checking free quota. |
-| `DEMO_CODE` | Optional for loopback development. Set a shared access code for hosted live runs. |
 
-The API treats Render or a process with `SCOUT_HOSTED=true` as hosted and blocks live starts if the demo code is missing. Recheck quota before a demo. The hourly start limit is process-local and separate from the provider's account quota.
+Recheck quota before a demo. The hourly start limit (30 runs per rolling hour) is process-local and separate from the provider's account quota.
 
 Run the provider probe if you need to verify new credentials. It checks structured output and tool selection with synthetic Gemini inputs, plus one Adzuna page for each supported country.
 
@@ -59,7 +58,7 @@ In another terminal, start Next.js.
 npm --prefix web run dev
 ```
 
-Open [the local workspace](http://localhost:3000). Enter a request, answer any clarification questions, and download the completed brief. If a demo code is configured, enter it under **Demo access** before starting. A refresh in the same tab restores the run while the server session exists. The capability stays in session storage and travels in an authorization header. Currency memory is optional across scans in the same browser. The report records when it applies a saved preference, and **Clear saved currency** removes it.
+Open [the local workspace](http://localhost:3000). Enter a request, answer any clarification questions, and download the completed brief. A refresh in the same tab restores the run while the server session exists. The capability stays in session storage and travels in an authorization header. Currency memory is optional across scans in the same browser. The report records when it applies a saved preference, and **Clear saved currency** removes it.
 
 ### CLI
 
@@ -148,16 +147,15 @@ When the repository is on GitHub, create a Render **Web Service** from that repo
 | `PYTHON_VERSION` | `3.12.13` |
 | `NODE_VERSION` | `22.24.0` |
 | `LIVE_ENABLED` | Start with `false` |
-| `SCOUT_HOSTED` | `true` |
 
 Pin both versions in the service environment. The build log shows which versions are installed. [Render Python version configuration](https://render.com/docs/python-version) · [Render Node.js version configuration](https://render.com/docs/node-version)
 
-To enable live runs, first confirm remaining free Gemini and Adzuna quota and that your hosted use is covered by their terms. Enter `GEMINI_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, and a new `DEMO_CODE` in the Render dashboard, then set `LIVE_ENABLED=true`. Enter the demo code in the browser through **Demo access**. Send it to reviewers separately from the public repository.
+To enable live runs, first confirm remaining free Gemini and Adzuna quota and that your hosted use is covered by their terms. Enter `GEMINI_API_KEY`, `ADZUNA_APP_ID`, and `ADZUNA_APP_KEY` in the Render dashboard, then set `LIVE_ENABLED=true`.
 
-Before sharing the Render URL, check `/` and `/health` in a fresh browser, verify an incorrect demo code gets rejected, and complete a real scan through clarification and download. Render Free can spin down after 15 minutes without inbound traffic. A cold start can take around a minute, and process restarts clear paused runs and currency preferences. Keep the local or recorded walkthrough available for the assessment. [Render Free limits](https://render.com/docs/free)
+Before sharing the Render URL, check `/` and `/health` in a fresh browser, and complete a real scan through clarification and download. Render Free can spin down after 15 minutes without inbound traffic. A cold start can take around a minute, and process restarts clear paused runs and currency preferences. Keep the local or recorded walkthrough available for the assessment. [Render Free limits](https://render.com/docs/free)
 
 ## Limits and data handling
 
 - Adzuna coverage, service availability, and search ranking shape the sample. Counts represent matched ads in that sample. Listings can be duplicated or truncated. [The Adzuna API](https://www.adzuna.co.uk/)
-- The runtime allows 24 model attempts, up to 25 seconds per model attempt and 180 seconds of active time per run. The API allows one active invocation at a time and six starts per rolling hour. Idle sessions expire after 30 minutes. Restarting the process clears sessions and in-memory limits.
+- The runtime allows 24 model attempts, up to 25 seconds per model attempt and 180 seconds of active time per run. The API allows one active invocation at a time and 30 starts per rolling hour. Idle sessions expire after 30 minutes. Restarting the process clears sessions and in-memory limits.
 - Gemini sees the hiring request and bounded posting excerpts for analysis. Use non-confidential requests and review the provider's data handling before using the free tier. Sample exports contain posting IDs and derived results. [Gemini terms](https://ai.google.dev/gemini-api/terms) · [Adzuna API terms](https://developer.adzuna.com/docs/terms_of_service)
