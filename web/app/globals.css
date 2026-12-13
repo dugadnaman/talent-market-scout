@@ -112,6 +112,31 @@ button:not(:disabled), summary { cursor: pointer; }
 .examples button span { color: var(--teal); }
 .examples button:hover:not(:disabled) { background: var(--mint); border-color: #abcabd; }
 .examples button:disabled { opacity: .6; }
+.filters {
+  margin-top: 1.15rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .85rem 1.25rem;
+}
+.filter-group { display: grid; gap: .42rem; }
+.filter-group > span { color: var(--muted); font-size: .77rem; font-weight: 600; }
+.filter-pills { display: flex; flex-wrap: wrap; gap: .38rem; }
+.filter-pills button {
+  border: 1px solid var(--line);
+  border-radius: .23rem;
+  padding: .36rem .62rem;
+  font-size: .76rem;
+  color: var(--ink);
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+.filter-pills button:hover:not(:disabled) { background: var(--mint); border-color: #abcabd; }
+.filter-pills button.active {
+  background: var(--mint);
+  border-color: var(--teal);
+  color: var(--deep-teal);
+  font-weight: 650;
+}
+.filter-pills button:disabled { opacity: .6; }
 .form-actions {
   margin-top: 1.45rem;
   padding-top: 1.1rem;
@@ -156,6 +181,7 @@ button:not(:disabled), summary { cursor: pointer; }
   .main-content { padding-top: 3rem; }
   .intro { margin-bottom: 1.45rem; }
   .examples > span { width: 100%; margin-bottom: .1rem; }
+  .filters { grid-template-columns: 1fr; }
   .submit { width: 100%; }
 }
 

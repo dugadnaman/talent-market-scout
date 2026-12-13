@@ -9,11 +9,15 @@ import {
 } from "../lib/api";
 
 const EXAMPLES = ["Data Analyst, Chicago", "Engineer, Texas", "AI Engineer, Bangalore"];
+const SENIORITIES = ["Any", "Junior", "Mid", "Senior"] as const;
+const WORK_MODES = ["Any", "Remote", "Hybrid", "On-site"] as const;
 const REQUEST_LIMIT = 600;
 const EMPTY_STORAGE = () => null;
 
 export default function Home() {
   const [request, setRequest] = useState("");
+  const [seniority, setSeniority] = useState<(typeof SENIORITIES)[number]>("Any");
+  const [workMode, setWorkMode] = useState<(typeof WORK_MODES)[number]>("Any");
   const [review, setReview] = useState(false);
   const [remember, setRemember] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -59,8 +63,16 @@ export default function Home() {
     setPending(true);
     setError("");
     try {
+      const extras = [
+        seniority !== "Any" && !new RegExp(`\\b${seniority}\\b`, "i").test(text) ? seniority : "",
+        workMode !== "Any" && !new RegExp(`\\b${workMode.replace("-", "[ -]?")}\\b`, "i").test(text)
+          ? workMode.toLowerCase()
+          : "",
+      ].filter(Boolean);
+      const suffix = extras.length ? ` (${extras.join(", ")})` : "";
+      const submittedText = Array.from(`${text}${suffix}`).length <= REQUEST_LIMIT ? `${text}${suffix}` : text;
       const profileToken = remember ? profileForOptIn() : undefined;
-      const started = await startRun({ text, review, remember }, controller.signal, profileToken);
+      const started = await startRun({ text: submittedText, review, remember }, controller.signal, profileToken);
       if (controller.signal.aborted) return;
       setMemoryRun(started);
       setSaved(saveRunAccess(started));
@@ -158,6 +170,43 @@ export default function Home() {
                     {example}<span aria-hidden="true">↗</span>
                   </button>
                 ))}
+              </div>
+
+              <div className="filters">
+                <div className="filter-group" role="group" aria-label="Seniority (optional)">
+                  <span>Seniority</span>
+                  <div className="filter-pills">
+                    {SENIORITIES.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        disabled={locked}
+                        aria-pressed={seniority === option}
+                        className={seniority === option ? "active" : undefined}
+                        onClick={() => setSeniority(option)}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="filter-group" role="group" aria-label="Work mode (optional)">
+                  <span>Work mode</span>
+                  <div className="filter-pills">
+                    {WORK_MODES.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        disabled={locked}
+                        aria-pressed={workMode === option}
+                        className={workMode === option ? "active" : undefined}
+                        onClick={() => setWorkMode(option)}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <label className="mt-4 flex w-fit items-center gap-2 text-sm font-medium">
