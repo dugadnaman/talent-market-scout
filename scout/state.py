@@ -11,9 +11,15 @@ def merge_by_index(
     previous: dict[int, BatchResult], update: dict[int, BatchResult]
 ) -> dict[int, BatchResult]:
     for index, result in update.items():
+        if index != result.index:
+            raise ValueError("Result index must match its batch key.")
         if index in previous and previous[index] != result:
             raise ValueError("Conflicting results for the same batch index.")
     return previous | update
+
+
+class BatchInput(TypedDict):
+    batch: Batch
 
 
 class RunError(TypedDict):

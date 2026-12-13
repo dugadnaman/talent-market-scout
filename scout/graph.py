@@ -7,7 +7,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.base import BaseStore
-from langgraph.types import interrupt
+from langgraph.types import Send, interrupt
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from scout.brief import compose
@@ -24,7 +24,7 @@ from scout.search import (
     excluded_by_constraints,
     make_plan,
 )
-from scout.state import State
+from scout.state import BatchInput, State
 
 MAX_CLARIFICATION_ROUNDS = 2
 
@@ -166,6 +166,16 @@ def _search_error(state: State, error: ProviderError) -> State:
     }
 
 
+def _no_matches() -> State:
+    return {
+        "status": "insufficient",
+        "error": {
+            "code": "no_matches",
+            "message": "No relevant postings found. Try a broader role or another location.",
+        },
+    }
+
+
 def _assess(state: State) -> State:
     count = len(state["postings"])
     if "error" in state:
@@ -176,13 +186,7 @@ def _assess(state: State) -> State:
     if count >= min(30, state["plan"].target) or state["round_index"] < 2:
         return {}
     if not count:
-        return {
-            "status": "insufficient",
-            "error": {
-                "code": "no_matches",
-                "message": "No relevant postings found. Try a broader role or another location.",
-            },
-        }
+        return _no_matches()
     return {
         "status": "partial",
         "warnings": [
@@ -357,6 +361,8 @@ def _add_search(graph: StateGraph, services: SearchServices, *, dispatch: bool) 
 
 
 def _dispatch(state: State) -> State:
+    if not state["postings"]:
+        return {"batches": [], **_no_matches()}
     try:
         return {"batches": pack_batches(state["postings"])}
     except ProviderError as exc:
@@ -369,19 +375,24 @@ def _dispatch(state: State) -> State:
         }
 
 
+def _route_dispatch(state: State) -> Literal["finish"] | list[Send]:
+    return [
+        Send("extract", {"batch": batch}) for batch in state.get("batches", [])
+    ] or "finish"
+
+
 def _merge(state: State) -> State:
+    results = dict(sorted(state["results"].items()))
     scope = state["scope"]
     currency = scope.currency or ("INR" if scope.country == "in" else "USD")
     stats = aggregate(
         state["postings"],
-        state["results"],
+        results,
         state["as_of"],
         currency,
         partial=state["status"] == "partial",
     )
-    failures = [
-        result for result in state["results"].values() if result.error is not None
-    ]
+    failures = [result for result in results.values() if result.error is not None]
     if not stats.analysed:
         code = failures[0].error if failures else "model_invalid"
         return {
@@ -405,24 +416,13 @@ def _merge(state: State) -> State:
 
 
 def _add_analysis(graph: StateGraph, services: AnalysisServices) -> None:
-    async def extract(state: State) -> State:
-        results = {}
-        stop_code = None
-        for batch in state["batches"]:
-            if stop_code is not None:
-                results[batch.index] = BatchResult(
-                    index=batch.index, rows=[], error=stop_code
-                )
-                continue
-            try:
-                results[batch.index] = await services.extract(batch)
-            except ProviderError as exc:
-                results[batch.index] = BatchResult(
-                    index=batch.index, rows=[], error=exc.code
-                )
-                if exc.code in {"auth", "rate_limit", "budget_exhausted"}:
-                    stop_code = exc.code
-        return {"results": results}
+    async def extract(state: BatchInput) -> State:
+        batch = state["batch"]
+        try:
+            result = await services.extract(batch)
+        except ProviderError as exc:
+            result = BatchResult(index=batch.index, rows=[], error=exc.code)
+        return {"results": {batch.index: result}}
 
     async def compose_brief(state: State) -> State:
         stats = state["stats"]
@@ -453,11 +453,7 @@ def _add_analysis(graph: StateGraph, services: AnalysisServices) -> None:
     graph.add_node("extract", extract)
     graph.add_node("merge", _merge)
     graph.add_node("compose", compose_brief)
-    graph.add_conditional_edges(
-        "dispatch",
-        lambda state: "finish" if state["status"] == "failed" else "extract",
-        ["finish", "extract"],
-    )
+    graph.add_conditional_edges("dispatch", _route_dispatch, ["extract", "finish"])
     graph.add_edge("extract", "merge")
     graph.add_conditional_edges(
         "merge",

@@ -21,6 +21,7 @@ from scout.tools import JobsTool
 
 MAX_ACTIVE_SECONDS = 180
 MAX_MODEL_ATTEMPTS = 24
+MAX_MODEL_CONCURRENCY = 2
 MODEL_TIMEOUT = 25
 
 
@@ -31,11 +32,16 @@ class RunBudget:
         clock: Callable[[], float] = monotonic,
         active_limit: float = MAX_ACTIVE_SECONDS,
         model_limit: int = MAX_MODEL_ATTEMPTS,
+        model_concurrency: int = MAX_MODEL_CONCURRENCY,
     ) -> None:
         self.clock = clock
         self.active_limit = min(active_limit, MAX_ACTIVE_SECONDS)
         self.model_limit = min(model_limit, MAX_MODEL_ATTEMPTS)
         self.model_attempts = 0
+        self._slots = asyncio.Semaphore(
+            max(1, min(model_concurrency, MAX_MODEL_CONCURRENCY))
+        )
+        self._blocked_code: str | None = None
         self._elapsed = 0.0
         self._started: float | None = None
 
@@ -72,10 +78,19 @@ class RunBudget:
             raise ProviderError("timeout") from None
 
     async def call_model(self, runnable, prompt: str):
-        if self.model_attempts >= self.model_limit:
-            raise ProviderError("budget_exhausted")
+        async def use_slot():
+            async with self._slots:
+                return await self._call_model_attempt(runnable, prompt)
 
+        return await self.within_time(use_slot)
+
+    async def _call_model_attempt(self, runnable, prompt: str):
         async def invoke():
+            if self._blocked_code is not None:
+                raise ProviderError(self._blocked_code)
+            # Check and reserve synchronously on the run's event loop.
+            if self.model_attempts >= self.model_limit:
+                raise ProviderError("budget_exhausted")
             self.model_attempts += 1
             with tracing_context(enabled=False):
                 return await runnable.ainvoke(prompt)
@@ -93,6 +108,8 @@ class RunBudget:
                 403: "auth",
                 429: "rate_limit",
             }.get(code, "model_error")
+            if safe in {"auth", "rate_limit"} and self._blocked_code is None:
+                self._blocked_code = safe
             raise ProviderError(safe) from None
         except httpx.HTTPError:
             raise ProviderError("model_error") from None
