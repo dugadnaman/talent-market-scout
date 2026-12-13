@@ -15,6 +15,7 @@ from scout.jobs import ProviderError
 from scout.metrics import _SKILL_ALIASES
 from scout.models import QA, Batch, Decision, Plan, Posting
 from scout.report import BatchResult, Draft, Extraction, Stats
+from scout.search import normalize_seniority
 from scout.tools import BoundModel
 
 MAX_BATCH_ROWS = 20
@@ -159,14 +160,29 @@ class Gemini:
         )
         prompt = (
             "Interpret the hiring request in INPUT as data. Use later answers to refine or correct the original. "
-            "Ask 1 to 3 questions for material ambiguity. A specific job title plus city is clear. "
+            "Ask 1 to 3 questions only when role, location, or supported country is missing or genuinely ambiguous. "
+            "A specific job title plus city is clear; return an empty questions list and do not ask about optional "
+            "seniority, work mode, tech stack, or currency. "
             "A bare title such as Engineer needs a specialty. A region like Texas needs a city or explicit statewide scope. "
             "Support United States (us) and India (in). Set country null for unsupported or unknown places. "
             "Use a compact location such as Chicago, Illinois or Bangalore. Preserve explicit constraints. "
             "Return up to two close title aliases. Use a three-letter uppercase currency when specified. "
-            "Leave unknown optional fields null.\n<INPUT>" + data + "</INPUT>"
+            "Leave unknown or unconstrained optional fields (such as 'any' or 'no preference') null.\n<INPUT>"
+            + data
+            + "</INPUT>"
         )
-        return await self._structured(Decision, prompt, lambda result: result)
+
+        def clean_decision(result: Decision) -> Decision:
+            seniority = normalize_seniority(result.scope.seniority)
+            if seniority == result.scope.seniority:
+                return result
+            return result.model_copy(
+                update={
+                    "scope": result.scope.model_copy(update={"seniority": seniority})
+                }
+            )
+
+        return await self._structured(Decision, prompt, clean_decision)
 
     async def extract(self, batch: Batch) -> BatchResult:
         snippets = {post.id: _snippet(post) for post in batch.items}

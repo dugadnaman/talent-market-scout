@@ -18,13 +18,29 @@ _MODE_PATTERNS = {
     "hybrid": r"\bhybrid\b",
 }
 _LEVELS = {
-    "junior": {"junior", "jr", "entry"},
+    "junior": {"junior", "jr", "entry", "fresher", "freshers"},
     "senior": {"senior", "sr"},
     "lead": {"lead"},
     "principal": {"principal"},
     "mid": {"mid", "intermediate"},
     "intern": {"intern", "internship"},
 }
+_UNCONSTRAINED_SENIORITY = re.compile(
+    r"^(?:any(?:\s+(?:seniority|level|experience|role))?|"
+    r"all(?:\s+(?:levels|seniorities))?|no\s+preference|not\s+specified|"
+    r"unspecified|none|n/?a)$",
+    re.IGNORECASE,
+)
+
+
+def normalize_seniority(value: str | None) -> str | None:
+    """Return None when a seniority value expresses no constraint."""
+    if value is None:
+        return None
+    cleaned = " ".join(value.split())
+    if not cleaned or _UNCONSTRAINED_SENIORITY.fullmatch(cleaned):
+        return None
+    return cleaned
 
 
 def _tokens(text: str) -> tuple[str, ...]:
@@ -97,8 +113,8 @@ def _matches_constraints(posting: Posting, scope: Scope) -> bool:
             modes.discard("remote")
         if modes != {scope.mode}:
             return False
-    if scope.seniority:
-        wanted = set(_tokens(scope.seniority))
+    if (seniority := normalize_seniority(scope.seniority)) is not None:
+        wanted = set(_tokens(seniority))
         title = set(_tokens(posting.title))
         requested_levels = [markers for markers in _LEVELS.values() if wanted & markers]
         posted_levels = [markers for markers in _LEVELS.values() if title & markers]

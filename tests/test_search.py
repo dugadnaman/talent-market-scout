@@ -191,6 +191,34 @@ def test_location_alias_title_variants_and_explicit_constraints():
     assert matched == [good]
 
 
+@pytest.mark.parametrize("seniority", ["Any", "any seniority", "No preference"])
+def test_unconstrained_seniority_labels_do_not_filter_postings(seniority):
+    scope = Scope(
+        role="AI Engineer",
+        location="Bangalore",
+        country="in",
+        seniority=seniority,
+    )
+    posting = _posting(1, title="AI Engineer", place="India, Karnataka, Bangalore")
+    assert collect([], Page(items=[posting]), scope) == [posting]
+
+
+def test_fresher_seniority_maps_to_junior_and_entry_titles():
+    scope = Scope(
+        role="Software Engineer",
+        location="Bangalore",
+        country="in",
+        seniority="fresher",
+    )
+    fresher = _posting(1, title="Fresher Software Engineer", place="India, Bangalore")
+    junior = _posting(2, title="Junior Software Engineer", place="India, Bangalore")
+    senior = _posting(3, title="Senior Software Engineer", place="India, Bangalore")
+    assert collect([], Page(items=[fresher, junior, senior]), scope) == [
+        fresher,
+        junior,
+    ]
+
+
 def test_six_http_attempt_ceiling_counts_transport_retries():
     statuses = iter([429, 200, 200, 429, 200, 200])
     http_requests = []
