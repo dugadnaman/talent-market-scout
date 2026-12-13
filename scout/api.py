@@ -4,6 +4,7 @@ import asyncio
 import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 from secrets import compare_digest
 from time import monotonic
 from typing import Annotated
@@ -13,6 +14,7 @@ from fastapi import FastAPI, Header, Response
 from fastapi import Request as HTTPRequest
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from scout.config import Settings, load_settings
@@ -21,6 +23,8 @@ from scout.models import NonBlank, Request
 from scout.preferences import Profiles, current_profile, profile_hash
 from scout.runtime import MAX_ACTIVE_SECONDS, Services
 from scout.sessions import IDLE_SECONDS, Registry, ResourceFactory, RunRejected
+
+STATIC_EXPORT = Path(__file__).resolve().parents[1] / "web" / "out"
 
 Answer = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)
@@ -200,6 +204,10 @@ def create_app(
                 raise RunRejected(422, str(exc)) from None
         payload = body.model_dump(mode="json", exclude={"pause_id"}, exclude_none=True)
         return await registry.resume(session, body.pause_id, payload)
+
+    # The catch-all mount comes after health and API routes.
+    if (STATIC_EXPORT / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=STATIC_EXPORT, html=True), name="frontend")
 
     return app
 

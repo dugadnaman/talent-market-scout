@@ -59,7 +59,7 @@ In another terminal, start Next.js.
 npm --prefix web run dev
 ```
 
-Open [the local workspace](http://localhost:3000). Enter a request, answer any clarification questions, and download the completed brief. If a demo code is configured, enter it under **Demo access** before starting. A refresh in the same tab restores the run while the server session exists. The capability stays in session storage and travels in an authorization header.
+Open [the local workspace](http://localhost:3000). Enter a request, answer any clarification questions, and download the completed brief. If a demo code is configured, enter it under **Demo access** before starting. A refresh in the same tab restores the run while the server session exists. The capability stays in session storage and travels in an authorization header. Currency memory is optional across scans in the same browser. The report records when it applies a saved preference, and **Clear saved currency** removes it.
 
 ### CLI
 
@@ -67,7 +67,7 @@ Open [the local workspace](http://localhost:3000). Enter a request, answer any c
 python -m scout.cli --request 'Engineer, Texas' --out private/texas
 ```
 
-Answer with the engineering discipline and geographic scope when prompted. Without `--out`, the CLI prints Markdown. With `--out`, it also saves `brief.json` and `brief.md`. For a small smoke test, set both the posting target and the maximum number of jobs API attempts.
+Answer with the engineering discipline and geographic scope when prompted. Enable **Review search plan before fetching** in the browser or pass `--review` in the CLI to approve or edit titles, dates, and target before search. Without `--out`, the CLI prints Markdown. With `--out`, it also saves `brief.json` and `brief.md`. For a small smoke test, set both the posting target and the maximum number of jobs API attempts.
 
 ```bash
 python -m scout.cli --request 'Data Analyst, Chicago, USA' --target 1 --jobs-budget 1 --out private/smoke
@@ -82,14 +82,16 @@ flowchart TD
     clarify -->|Resume with answers| intake
     intake -->|Clear| plan[Plan]
     intake -->|Still unresolved or failed| finish[Finish]
-    plan --> select[Select an approved jobs query]
+    plan -->|Review enabled| approve[Review the plan and pause]
+    approve -->|Approve or apply edits| select[Select an approved jobs query]
+    plan -->|Review off| select
     select --> fetch[Fetch and filter]
     fetch --> assess[Assess evidence]
     assess -->|Thin and budget remains| broaden[Widen date window]
     broaden --> select
     assess -->|Usable postings| dispatch[Pack batches]
     assess -->|No usable postings| finish
-    dispatch -->|Ready| extract[Extract skills sequentially]
+    dispatch -->|Send per batch| extract[Extract skills in up to two workers]
     dispatch -->|Batching failed| finish
     extract --> merge[Aggregate evidence]
     merge -->|Analysis succeeded| compose[Compose brief]
@@ -122,7 +124,37 @@ npm --prefix web run typecheck
 npm --prefix web run build
 ```
 
-Tests inject fake models and mocked HTTP. The static frontend build lands in `web/out/` and expects FastAPI routes on the same origin when hosted. Local development uses Next.js to forward those calls to port 8000.
+Tests inject fake models and mocked HTTP. Local development uses Next.js to forward API calls to port 8000. When `web/out/index.html` exists at startup, FastAPI also serves the static frontend on the same origin.
+
+## Deploy on Render Free
+
+First verify the single-service build locally with Python 3.12 and Node 22 active.
+
+```bash
+bash scripts/build.sh
+python -m uvicorn scout.api:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+Open [the production-mode preview](http://127.0.0.1:8000/) and [its health route](http://127.0.0.1:8000/health). This runs the static build and API in one process.
+
+When the repository is on GitHub, create a Render **Web Service** from that repository. Select **Python** as the runtime and **Free** as the instance type. Use the repository root and the branch that contains the build script. The native environment includes Node and npm for the frontend build. [Render native runtimes](https://render.com/docs/native-runtimes)
+
+| Setting | Value |
+| --- | --- |
+| Root directory | Leave blank to use the repository root |
+| Build command | `bash scripts/build.sh` |
+| Start command | `python -m uvicorn scout.api:app --host 0.0.0.0 --port $PORT --workers 1` |
+| Health check path | `/health` |
+| `PYTHON_VERSION` | `3.12.13` |
+| `NODE_VERSION` | `22.24.0` |
+| `LIVE_ENABLED` | Start with `false` |
+| `SCOUT_HOSTED` | `true` |
+
+Pin both versions in the service environment. The build log shows which versions are installed. [Render Python version configuration](https://render.com/docs/python-version) · [Render Node.js version configuration](https://render.com/docs/node-version)
+
+To enable live runs, first confirm remaining free Gemini and Adzuna quota and that your hosted use is covered by their terms. Enter `GEMINI_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, and a new `DEMO_CODE` in the Render dashboard, then set `LIVE_ENABLED=true`. Enter the demo code in the browser through **Demo access**. Send it to reviewers separately from the public repository.
+
+Before sharing the Render URL, check `/` and `/health` in a fresh browser, verify an incorrect demo code gets rejected, and complete a real scan through clarification and download. Render Free can spin down after 15 minutes without inbound traffic. A cold start can take around a minute, and process restarts clear paused runs and currency preferences. Keep the local or recorded walkthrough available for the assessment. [Render Free limits](https://render.com/docs/free)
 
 ## Limits and data handling
 
