@@ -1,5 +1,7 @@
 export const ACTIVE_RUN_KEY = "scout.active-run";
 const ACTIVE_RUN_EVENT = "scout:active-run";
+const PROFILE_KEY = "scout.currency-profile";
+const PROFILE_EVENT = "scout:currency-profile";
 
 const STATUSES = ["running", "paused", "complete", "partial", "needs_input", "insufficient", "failed"] as const;
 export type RunStatus = (typeof STATUSES)[number];
@@ -89,9 +91,10 @@ async function jsonRequest(path: string, init: RequestInit): Promise<unknown> {
   return body;
 }
 
-export async function startRun(input: MarketRequest, demoCode: string, signal?: AbortSignal): Promise<StartedRun> {
+export async function startRun(input: MarketRequest, demoCode: string, signal?: AbortSignal, profileToken?: string): Promise<StartedRun> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (demoCode) headers["X-Demo-Code"] = demoCode;
+  if (input.remember && profileToken) headers["X-Profile-Token"] = profileToken;
   const body = await jsonRequest("/api/runs", { method: "POST", headers, body: JSON.stringify(input), signal });
   if (!isRecord(body) || typeof body.run_id !== "string" || !body.run_id
     || typeof body.token !== "string" || !body.token || body.status !== "running") {
@@ -169,4 +172,43 @@ export function saveRunAccess({ run_id, token }: RunAccess): boolean {
 export function clearRunAccess() {
   try { sessionStorage.removeItem(ACTIVE_RUN_KEY); } catch { /* Storage is unavailable. */ }
   window.dispatchEvent(new Event(ACTIVE_RUN_EVENT));
+}
+
+
+export function storedProfile(): string | null {
+  try {
+    const token = localStorage.getItem(PROFILE_KEY);
+    return token && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(token)
+      ? token : null;
+  } catch { return null; }
+}
+
+export function subscribeProfile(notify: () => void) {
+  window.addEventListener(PROFILE_EVENT, notify);
+  window.addEventListener("storage", notify);
+  return () => {
+    window.removeEventListener(PROFILE_EVENT, notify);
+    window.removeEventListener("storage", notify);
+  };
+}
+
+export function profileForOptIn(): string {
+  const existing = storedProfile();
+  if (existing) return existing;
+  try {
+    const token = crypto.randomUUID();
+    localStorage.setItem(PROFILE_KEY, token);
+    window.dispatchEvent(new Event(PROFILE_EVENT));
+    return token;
+  } catch {
+    throw new ApiError(0, "This browser could not save a currency profile. Turn off currency memory to continue.");
+  }
+}
+
+export async function clearCurrencyPreference(token: string) {
+  await jsonRequest("/api/preferences", {
+    method: "DELETE", headers: { "X-Profile-Token": token },
+  });
+  if (storedProfile() === token) localStorage.removeItem(PROFILE_KEY);
+  window.dispatchEvent(new Event(PROFILE_EVENT));
 }

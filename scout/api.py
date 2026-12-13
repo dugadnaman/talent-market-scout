@@ -9,7 +9,7 @@ from time import monotonic
 from typing import Annotated
 
 import httpx
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, Response
 from fastapi import Request as HTTPRequest
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from scout.config import Settings, load_settings
 from scout.graph import PlanApproval, apply_plan_edits
 from scout.models import NonBlank, Request
+from scout.preferences import Profiles, current_profile, profile_hash
 from scout.runtime import MAX_ACTIVE_SECONDS, Services
 from scout.sessions import IDLE_SECONDS, Registry, ResourceFactory, RunRejected
 
@@ -76,6 +77,14 @@ def create_app(
         active_seconds=active_seconds,
     )
 
+    profiles = Profiles(registry.store)
+
+    def require_profile(token: str | None) -> str:
+        try:
+            return profile_hash(token)
+        except ValueError as exc:
+            raise RunRejected(422, str(exc)) from None
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         reaper = asyncio.create_task(registry.reap())
@@ -93,7 +102,10 @@ def create_app(
     @app.middleware("http")
     async def no_run_cache(request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith("/api/runs"):
+        if (
+            request.url.path.startswith("/api/runs")
+            or request.url.path == "/api/preferences"
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -120,7 +132,9 @@ def create_app(
 
     @app.post("/api/runs", status_code=202)
     async def start(
-        request: Request, x_demo_code: Annotated[str | None, Header()] = None
+        request: Request,
+        x_demo_code: Annotated[str | None, Header()] = None,
+        x_profile_token: Annotated[str | None, Header()] = None,
     ) -> dict:
         demo_code = settings.demo_code
         if (
@@ -138,8 +152,24 @@ def create_app(
             )
         ):
             raise RunRejected(403, "Invalid demo code.")
-        session, token = registry.start(request)
+        profile = (
+            profiles.open(require_profile(x_profile_token))
+            if request.remember
+            else None
+        )
+        marker = current_profile.set(profile)
+        try:
+            session, token = registry.start(request)
+        finally:
+            current_profile.reset(marker)
         return {"run_id": session.run_id, "token": token, "status": "running"}
+
+    @app.delete("/api/preferences", status_code=204)
+    async def clear_preference(
+        x_profile_token: Annotated[str | None, Header()] = None,
+    ) -> Response:
+        profiles.clear(require_profile(x_profile_token))
+        return Response(status_code=204)
 
     @app.get("/api/runs/{run_id}")
     async def get_run(

@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import RunPanel from "../components/RunPanel";
 import {
-  ApiError, clearRunAccess, parseRunAccess, saveRunAccess, startRun,
-  storedRun, subscribeRunAccess, type RunAccess,
+  ApiError, clearCurrencyPreference, clearRunAccess, parseRunAccess, profileForOptIn,
+  saveRunAccess, startRun, storedProfile, storedRun, subscribeProfile, subscribeRunAccess,
+  type RunAccess,
 } from "../lib/api";
 
 const EXAMPLES = ["Data Analyst, Chicago", "Engineer, Texas"];
@@ -15,6 +16,10 @@ export default function Home() {
   const [request, setRequest] = useState("");
   const [demoCode, setDemoCode] = useState("");
   const [review, setReview] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [preferenceMessage, setPreferenceMessage] = useState("");
+  const profile = useSyncExternalStore(subscribeProfile, storedProfile, EMPTY_STORAGE);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [memoryRun, setMemoryRun] = useState<RunAccess | null>(null);
@@ -29,7 +34,7 @@ export default function Home() {
   const access = memoryRun ?? (savedRun?.run_id === dismissed ? null : savedRun);
   const text = request.trim();
   const length = Array.from(text).length;
-  const locked = pending;
+  const locked = pending || clearing;
 
   useEffect(() => () => {
     startRequest.current?.abort();
@@ -42,19 +47,21 @@ export default function Home() {
     setMemoryRun(null);
     setSaved(true);
     setError(message);
+    setPreferenceMessage("");
   }, [access?.run_id]);
 
   const onExpired = useCallback(() => resetRun("This run has expired. Start a new scan."), [resetRun]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!length || length > REQUEST_LIMIT || access || cooling || startRequest.current) return;
+    if (!length || length > REQUEST_LIMIT || access || cooling || clearing || startRequest.current) return;
     const controller = new AbortController();
     startRequest.current = controller;
     setPending(true);
     setError("");
     try {
-      const started = await startRun({ text, review }, demoCode, controller.signal);
+      const profileToken = remember ? profileForOptIn() : undefined;
+      const started = await startRun({ text, review, remember }, demoCode, controller.signal, profileToken);
       if (controller.signal.aborted) return;
       setMemoryRun(started);
       setSaved(saveRunAccess(started));
@@ -75,6 +82,22 @@ export default function Home() {
     } finally {
       startRequest.current = null;
       if (!controller.signal.aborted) setPending(false);
+    }
+  }
+
+  async function clearPreference() {
+    if (!profile || locked) return;
+    setClearing(true);
+    setError("");
+    setPreferenceMessage("");
+    try {
+      await clearCurrencyPreference(profile);
+      setRemember(false);
+      setPreferenceMessage("Saved currency cleared.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not clear the saved currency.");
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -138,6 +161,20 @@ export default function Home() {
                   disabled={locked} onChange={(event) => setReview(event.target.checked)} />
                 Review search plan before fetching
               </label>
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="flex w-fit items-center gap-2 text-sm font-medium">
+                  <input className="size-4 accent-[var(--teal)]" type="checkbox" checked={remember}
+                    disabled={locked} onChange={(event) => setRemember(event.target.checked)}
+                    aria-describedby="remember-hint" />
+                  Remember currency for future scans
+                </label>
+                {profile && <button className="quiet-button" type="button" disabled={locked} onClick={clearPreference}>
+                  {clearing ? "Clearing…" : "Clear saved currency"}
+                </button>}
+              </div>
+              <p id="remember-hint" className="hint">Opt in to reuse the last currency you specified in a completed scan. Server restarts clear it.</p>
+              {preferenceMessage && <p className="message accepted" role="status">{preferenceMessage}</p>}
 
               <div className="form-actions">
                 <details className="access">

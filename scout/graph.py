@@ -16,6 +16,7 @@ from scout.llm import pack_batches
 from scout.metrics import aggregate
 from scout.models import QA, Attempt, NonBlank, Plan, Request, Scope
 from scout.ports import AnalysisServices, Decide, SearchServices
+from scout.preferences import ASSUMPTION_PREFIX, current_profile, supplied_currency
 from scout.report import BatchResult, Notes
 from scout.search import (
     _tokens,
@@ -126,7 +127,7 @@ def _plan(state: State) -> State:
         "round_index": 0,
         "attempts": [],
         "postings": [],
-        "warnings": [],
+        "warnings": state.get("warnings", []),
     }
 
 
@@ -209,6 +210,22 @@ def build_graph(
 ) -> CompiledStateGraph:
     search_services = services if isinstance(services, SearchServices) else None
     decide = search_services.decide if search_services is not None else services
+    # Captured once when the per-run graph is built. Resumes need no profile header.
+    profile = current_profile.get()
+
+    def finish(state: State) -> State:
+        if (
+            profile is not None
+            and state["request"].remember
+            and state["status"] == "complete"
+            and state.get("brief")
+        ):
+            currency = supplied_currency(
+                state["request"].text, state["qa"], state["scope"].currency
+            )
+            if currency is not None:
+                profile.save(store, currency)
+        return _finish(state)
 
     def route_intake(state: State) -> Literal["clarify", "plan", "finish"]:
         if state["status"] == "paused":
@@ -221,8 +238,11 @@ def build_graph(
         request = Request.model_validate(state["request"])
         qa = state.get("qa", [])
         rounds = state.get("clarification_rounds", 0)
+        remembered = (
+            profile.read(store) if profile is not None and request.remember else None
+        )
         try:
-            decision = await decide(request.text, list(qa), None)
+            decision = await decide(request.text, list(qa), remembered)
         except ProviderError as exc:
             return {
                 "request": request,
@@ -232,10 +252,19 @@ def build_graph(
                     "message": "Intake could not complete. Check Gemini access and quota, then try again.",
                 },
             }
-        questions = decision.questions or _missing_scope_questions(decision.scope)
+        scope = decision.scope
+        supplied = supplied_currency(request.text, qa, scope.currency)
+        assumptions = []
+        if supplied is not None:
+            scope = scope.model_copy(update={"currency": supplied})
+        elif remembered is not None:
+            scope = scope.model_copy(update={"currency": remembered})
+            assumptions.append(f"{ASSUMPTION_PREFIX} {remembered}.")
+        questions = decision.questions or _missing_scope_questions(scope)
         update: State = {
             "request": request,
-            "scope": decision.scope,
+            "scope": scope,
+            "warnings": assumptions,
             "aliases": decision.aliases,
             "questions": questions,
             "qa": qa,
@@ -255,7 +284,7 @@ def build_graph(
     graph = StateGraph(State)
     graph.add_node("intake", intake)
     graph.add_node("clarify", _clarify)
-    graph.add_node("finish", _finish)
+    graph.add_node("finish", finish)
     graph.add_edge(START, "intake")
     graph.add_conditional_edges(
         "intake",
@@ -426,7 +455,12 @@ def _add_analysis(graph: StateGraph, services: AnalysisServices) -> None:
 
     async def compose_brief(state: State) -> State:
         stats = state["stats"]
-        warnings = list(state["warnings"])
+        assumptions = [
+            note for note in state["warnings"] if note.startswith(ASSUMPTION_PREFIX)
+        ]
+        warnings = [
+            note for note in state["warnings"] if not note.startswith(ASSUMPTION_PREFIX)
+        ]
         partial = state["status"] == "partial"
         try:
             draft = await services.draft(stats, state["plan"])
@@ -444,7 +478,7 @@ def _add_analysis(graph: StateGraph, services: AnalysisServices) -> None:
             matched=stats.matched,
             analysed=stats.analysed,
             warnings=warnings,
-            assumptions=[],
+            assumptions=assumptions,
         )
         brief = compose(stats, draft, notes, partial=partial)
         return {"brief": brief, "status": "partial" if partial else "complete"}
