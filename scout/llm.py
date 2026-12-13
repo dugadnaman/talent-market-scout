@@ -141,9 +141,12 @@ class Gemini:
             try:
                 result = schema.model_validate(await self.call(runnable, prompt))
                 return check(result)
-            except (ValidationError, ValueError):
+            except (ValidationError, ValueError) as exc:
                 if attempt:
                     break
+                detail = str(exc).splitlines()[0][:200]
+                prompt += f"\nThe prior output failed validation ({detail}). Return corrected structured data."
+                continue
             except ProviderError as exc:
                 if exc.code != "model_invalid":
                     raise
@@ -165,7 +168,8 @@ class Gemini:
             "seniority, work mode, tech stack, or currency. "
             "A bare title such as Engineer needs a specialty. A region like Texas needs a city or explicit statewide scope. "
             "Support United States (us) and India (in). Set country null for unsupported or unknown places. "
-            "Use a compact location such as Chicago, Illinois or Bangalore. Preserve explicit constraints. "
+            "Use a compact search location such as Chicago, Illinois, New York, San Francisco, Bangalore, or Gurgaon "
+            "(map Gurugram to Gurgaon, NYC to New York, SF to San Francisco, Delhi NCR to Delhi). Preserve explicit constraints. "
             "Return up to two close title aliases. Use a three-letter uppercase currency when specified. "
             "Leave unknown or unconstrained optional fields (such as 'any' or 'no preference') null.\n<INPUT>"
             + data
@@ -190,7 +194,11 @@ class Gemini:
         def check(envelope: ExtractionEnvelope) -> ExtractionEnvelope:
             ids = [row.id for row in envelope.rows]
             if len(ids) != len(set(ids)) or set(ids) != snippets.keys():
-                raise ValueError("Extraction IDs must match the requested batch.")
+                missing = sorted(snippets.keys() - set(ids))
+                extra = sorted(set(ids) - snippets.keys())
+                raise ValueError(
+                    f"Extraction IDs must match the requested batch (missing={missing[:5]}, extra={extra[:5]})."
+                )
             return ExtractionEnvelope(
                 rows=[
                     row.model_copy(

@@ -167,12 +167,20 @@ def _search_error(state: State, error: ProviderError) -> State:
     }
 
 
-def _no_matches() -> State:
+def _no_matches(state: State) -> State:
+    excluded = any(
+        warning.startswith("Excluded ") for warning in state.get("warnings", [])
+    )
+    message = (
+        "Matching postings were found in the target market, but none stated your requested seniority or work mode in the available title or snippet. Try removing the seniority or work-mode constraint."
+        if excluded
+        else "No relevant postings found. Try a broader role or another location."
+    )
     return {
         "status": "insufficient",
         "error": {
             "code": "no_matches",
-            "message": "No relevant postings found. Try a broader role or another location.",
+            "message": message,
         },
     }
 
@@ -187,7 +195,7 @@ def _assess(state: State) -> State:
     if count >= min(30, state["plan"].target) or state["round_index"] < 2:
         return {}
     if not count:
-        return _no_matches()
+        return _no_matches(state)
     return {
         "status": "partial",
         "warnings": [
@@ -391,7 +399,7 @@ def _add_search(graph: StateGraph, services: SearchServices, *, dispatch: bool) 
 
 def _dispatch(state: State) -> State:
     if not state["postings"]:
-        return {"batches": [], **_no_matches()}
+        return {"batches": [], **_no_matches(state)}
     try:
         return {"batches": pack_batches(state["postings"])}
     except ProviderError as exc:

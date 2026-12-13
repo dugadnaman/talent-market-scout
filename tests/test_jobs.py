@@ -177,7 +177,7 @@ def test_invalid_top_level_response_fails(payload):
 
 def test_malformed_rows_are_counted_and_missing_pay_metadata_stays_unknown():
     payload = {
-        "count": 3,
+        "count": 4,
         "results": [
             None,
             {"id": "bad", "title": "Engineer"},
@@ -189,6 +189,14 @@ def test_malformed_rows_are_counted_and_missing_pay_metadata_stays_unknown():
                 "salary_is_predicted": "unspecified",
                 "created": "2026-12-12T12:00:00-06:00",
             },
+            {
+                "id": "disclosed",
+                "title": "Data Analyst",
+                "location": {"area": ["US", "Illinois", "Chicago"]},
+                "salary_min": 80000,
+                "salary_max": 95000,
+                "salary_is_predicted": "0",
+            },
         ],
     }
 
@@ -196,11 +204,16 @@ def test_malformed_rows_are_counted_and_missing_pay_metadata_stays_unknown():
         transport = httpx.MockTransport(lambda _: httpx.Response(200, json=payload))
         async with httpx.AsyncClient(transport=transport) as client:
             page = await AdzunaSearch(client, SETTINGS).search(QUERY)
-        (posting,) = page.items
+        posting, disclosed = page.items
         assert page.dropped == 2
         assert posting.place == "US, Illinois, Chicago"
         assert posting.low == 70000
-        assert posting.predicted is posting.currency is posting.period is None
+        assert posting.predicted is None
+        assert posting.currency == "USD"
+        assert posting.period == "year"
         assert posting.created.isoformat() == "2026-12-12T18:00:00+00:00"
+        assert disclosed.predicted is False
+        assert disclosed.currency == "USD"
+        assert disclosed.period == "year"
 
     asyncio.run(run())

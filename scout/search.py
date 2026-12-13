@@ -8,6 +8,17 @@ from scout.models import Attempt, Page, Plan, Posting, Query, Scope
 _TOKEN = re.compile(r"[^\W_]+[+#]*")
 _PLACE_ALIASES = {
     "bangalore": "bengaluru",
+    "gurugram": "gurgaon",
+    "bombay": "mumbai",
+    "madras": "chennai",
+    "calcutta": "kolkata",
+    "ny": "new york",
+    "nyc": "new york",
+    "ca": "california",
+    "sf": "san francisco",
+    "la": "los angeles",
+    "wa": "washington",
+    "ma": "massachusetts",
     "il": "illinois",
     "tx": "texas",
     "usa": "us",
@@ -84,6 +95,11 @@ def allowed_query(query: Query, plan: Plan, history: Sequence[Attempt]) -> bool:
     )
 
 
+def _place_tokens(text: str) -> set[str]:
+    expanded = " ".join(_PLACE_ALIASES.get(word, word) for word in _tokens(text))
+    return set(_tokens(expanded))
+
+
 def _matches_market(posting: Posting, scope: Scope, aliases: Sequence[str]) -> bool:
     title = set(_tokens(posting.title))
     if not any(
@@ -92,15 +108,13 @@ def _matches_market(posting: Posting, scope: Scope, aliases: Sequence[str]) -> b
         if (words := set(_tokens(candidate)))
     ):
         return False
-    wanted = tuple(
-        _PLACE_ALIASES.get(word, word) for word in _tokens(scope.location or "")
-    )
-    place = {_PLACE_ALIASES.get(word, word) for word in _tokens(posting.place)}
+    wanted = _place_tokens(scope.location or "")
+    place = _place_tokens(posting.place)
     if scope.country == "us":
         place.update(("us", "united", "states"))
     elif scope.country == "in":
         place.add("india")
-    return bool(wanted) and set(wanted) <= place
+    return bool(wanted) and wanted <= place
 
 
 def _matches_constraints(posting: Posting, scope: Scope) -> bool:

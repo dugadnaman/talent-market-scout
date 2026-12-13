@@ -17,7 +17,8 @@ SOURCE_URL = "https://www.adzuna.co.uk/"
 _ASSUMPTIONS = (
     "Adzuna coverage and search ranking limit the sample. Counts describe unique matched ads.",
     "Job descriptions may be truncated. Skill frequencies use successfully analysed snippets with text.",
-    "Comparable pay uses annualized salary midpoints and excludes unverified units, currencies, and estimates.",
+    "Comparable pay uses annualized salary midpoints and excludes predicted estimates and unverified units.",
+    "Adzuna search salary bounds without explicit period or currency fields use annual local currency (USD or INR).",
     "Annualization assumes 2,080 hours, 52 weeks, and 12 months per year. No exchange rates are applied.",
     "Confidence reflects sample size and evidence coverage.",
 )

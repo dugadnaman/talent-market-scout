@@ -7,7 +7,7 @@ Talent Market Scout turns a hiring request into a brief on demand, advertised pa
 | Request | What happened | Report |
 | --- | --- | --- |
 | Data Analyst, Chicago, USA | Clear request. 30 unique postings matched and analysed. | [Markdown](samples/clear/brief.md) · [JSON](samples/clear/brief.json) |
-| Engineer, Texas | Two clarification answers narrowed the role to Software Engineer and confirmed statewide scope. 30 unique postings matched and analysed. | [Markdown](samples/ambiguous/brief.md) · [JSON](samples/ambiguous/brief.json) |
+| Engineer, Texas | Clarification narrowed the role to Software Engineer and confirmed statewide scope. 30 unique postings matched and analysed. | [Markdown](samples/ambiguous/brief.md) · [JSON](samples/ambiguous/brief.json) |
 
 The reports are dated snapshots. [Read the one-page technical write-up.](WRITEUP.md)
 
@@ -108,7 +108,7 @@ flowchart TD
 
 ## Reading the evidence
 
-In the Chicago sample, Adzuna returned 60 rows across two pages. After filtering and deduplication, 30 ads matched. Twelve of the 30 dated ads fell within the 14-day window. The JSON metric `recent_14` lists those 12 supporting IDs. Confidence is Medium because there are at least 10 supporting ads and sufficient date coverage, while High would require at least 30 supporting ads.
+In the Chicago sample, Adzuna returned 60 rows across two pages. After filtering and deduplication, 30 ads matched (`50.0%` confirmed pay disclosure across 15 comparable postings, median `USD 88,363`). Thirteen of the 30 dated ads fell within the 14-day window. The JSON metric `recent_14` lists those 13 supporting IDs. Confidence is Medium because there are at least 10 supporting ads and sufficient date coverage, while High would require at least 30 supporting ads.
 
 A pay figure needs confirmed employer disclosure, valid bounds, a verified pay period, and matching currency. The quartiles and recommended pay band need at least three comparable ads. Unavailable salary data remains visible as a gap in the report.
 

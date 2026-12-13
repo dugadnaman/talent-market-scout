@@ -219,6 +219,16 @@ def test_fresher_seniority_maps_to_junior_and_entry_titles():
     ]
 
 
+def test_place_aliases_match_multiword_cities_and_indian_renames():
+    nyc_scope = Scope(role="Data Analyst", location="NYC", country="us")
+    nyc_post = _posting(1, title="Data Analyst", place="US, New York, New York City")
+    assert collect([], Page(items=[nyc_post]), nyc_scope) == [nyc_post]
+
+    gurgaon_scope = Scope(role="Data Analyst", location="Gurugram", country="in")
+    gurgaon_post = _posting(2, title="Data Analyst", place="India, Haryana, Gurgaon")
+    assert collect([], Page(items=[gurgaon_post]), gurgaon_scope) == [gurgaon_post]
+
+
 def test_six_http_attempt_ceiling_counts_transport_retries():
     statuses = iter([429, 200, 200, 429, 200, 200])
     http_requests = []

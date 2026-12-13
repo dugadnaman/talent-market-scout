@@ -129,7 +129,11 @@ def _jobs(client: httpx.Client, settings: Settings, country: str, city: str) -> 
         "salary_currency",
     )
     flag = row.get("salary_is_predicted")
-    predicted = str(flag) if type(flag) in (bool, int) and flag in (0, 1) else "unknown"
+    predicted = (
+        str(int(flag))
+        if (type(flag) in (bool, int) and flag in (0, 1))
+        else (flag if flag in ("0", "1") else "unknown")
+    )
     period = row.get("salary_period")
     currency = row.get("salary_currency")
     period_label = (

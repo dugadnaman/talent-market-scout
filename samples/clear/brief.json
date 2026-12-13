@@ -1,5 +1,5 @@
 {
-  "summary": "The search matched 30 unique relevant postings in the requested market. Comparable advertised pay was unavailable.",
+  "summary": "The search matched 30 unique relevant postings in the requested market. Median annual pay was USD 88363 across 15 comparable postings.",
   "insights": [
     {
       "text": "The search found 30 unique relevant postings.",
@@ -8,57 +8,60 @@
       "confidence": "High"
     },
     {
-      "text": "Median annual pay is unavailable for this sample.",
+      "text": "Median annual pay was USD 88363 across 15 comparable postings.",
       "metric_key": "median",
-      "count": 0,
-      "confidence": "Low"
-    },
-    {
-      "text": "relational database appeared in 4 of 30 successfully analysed snippets with text.",
-      "metric_key": "skill/relational database",
-      "count": 4,
-      "confidence": "Low"
-    },
-    {
-      "text": "0 of 30 postings disclosed pay (0.0%).",
-      "metric_key": "disclosure",
-      "count": 0,
-      "confidence": "Low"
-    },
-    {
-      "text": "12 of 30 dated postings were published in the last 14 days.",
-      "metric_key": "recent_14",
-      "count": 12,
+      "count": 15,
       "confidence": "Medium"
     },
     {
-      "text": "28 of 30 dated postings were published in the last 30 days.",
+      "text": "Relational Database appeared in 3 of 30 successfully analysed snippets with text.",
+      "metric_key": "skill/Relational Database",
+      "count": 3,
+      "confidence": "Low"
+    },
+    {
+      "text": "15 of 30 postings disclosed pay (50.0%).",
+      "metric_key": "disclosure",
+      "count": 15,
+      "confidence": "Medium"
+    },
+    {
+      "text": "13 of 30 dated postings were published in the last 14 days.",
+      "metric_key": "recent_14",
+      "count": 13,
+      "confidence": "Medium"
+    },
+    {
+      "text": "27 of 30 dated postings were published in the last 30 days.",
       "metric_key": "recent_30",
-      "count": 28,
+      "count": 27,
       "confidence": "Medium"
     }
   ],
   "recommendations": {
     "title": "Data Analyst",
-    "annual_band": null,
+    "annual_band": [
+      "79250",
+      "100400"
+    ],
     "skills": [
-      "relational database",
-      "statistical modeling",
+      "Relational Database",
+      "Statistical Modeling",
       "Power BI",
-      "advanced analytics",
+      "Advanced Analytics",
       "AI"
     ],
-    "caveat": "An annual pay band requires at least three comparable postings."
+    "caveat": "The band represents the middle half of comparable advertised annual pay."
   },
   "outlook": {
     "label": "Competitive",
-    "reason": "12 postings dated within 14 days, from 30 dated postings. Candidate supply is unobserved."
+    "reason": "13 postings dated within 14 days, from 30 dated postings. Candidate supply is unobserved."
   },
   "notes": {
-    "as_of": "2026-12-12T18:23:52.160262Z",
+    "as_of": "2026-12-13T09:58:34.531146Z",
     "scope": {
       "role": "Data Analyst",
-      "location": "Chicago, Illinois",
+      "location": "Chicago",
       "country": "us",
       "seniority": null,
       "mode": null,
@@ -69,10 +72,10 @@
       {
         "titles": [
           "Data Analyst",
-          "Business Intelligence Analyst",
-          "Data Scientist"
+          "Data Scientist",
+          "Business Intelligence Analyst"
         ],
-        "location": "Chicago, Illinois",
+        "location": "Chicago",
         "country": "us",
         "days": 30,
         "target": 30
@@ -82,7 +85,7 @@
       {
         "query": {
           "title": "Data Analyst",
-          "location": "Chicago, Illinois",
+          "location": "Chicago",
           "country": "us",
           "days": 30,
           "page": 1
@@ -94,7 +97,7 @@
       {
         "query": {
           "title": "Data Analyst",
-          "location": "Chicago, Illinois",
+          "location": "Chicago",
           "country": "us",
           "days": 30,
           "page": 2
@@ -111,7 +114,8 @@
     "assumptions": [
       "Adzuna coverage and search ranking limit the sample. Counts describe unique matched ads.",
       "Job descriptions may be truncated. Skill frequencies use successfully analysed snippets with text.",
-      "Comparable pay uses annualized salary midpoints and excludes unverified units, currencies, and estimates.",
+      "Comparable pay uses annualized salary midpoints and excludes predicted estimates and unverified units.",
+      "Adzuna search salary bounds without explicit period or currency fields use annual local currency (USD or INR).",
       "Annualization assumes 2,080 hours, 52 weeks, and 12 months per year. No exchange rates are applied.",
       "Confidence reflects sample size and evidence coverage."
     ],
@@ -120,16 +124,14 @@
   "stats": {
     "matched": 30,
     "analysed": 30,
-    "disclosure_count": 0,
-    "comparable_count": 0,
+    "disclosure_count": 15,
+    "comparable_count": 15,
     "currency": "USD",
     "metrics": [
       {
         "key": "volume",
         "value": "30",
         "ids": [
-          "5962828491",
-          "5963140137",
           "5964394047",
           "5964604958",
           "5965087274",
@@ -143,6 +145,7 @@
           "5972911938",
           "5973340392",
           "5973582997",
+          "5974102626",
           "5974416392",
           "5974890578",
           "5981247174",
@@ -157,6 +160,7 @@
           "5995918108",
           "5998043138",
           "5998654786",
+          "5999039160",
           "6001194135"
         ],
         "denominator": 30,
@@ -166,11 +170,11 @@
         "key": "recent_7",
         "value": "6",
         "ids": [
-          "5992399067",
           "5993394674",
           "5995918108",
           "5998043138",
           "5998654786",
+          "5999039160",
           "6001194135"
         ],
         "denominator": 30,
@@ -178,7 +182,7 @@
       },
       {
         "key": "recent_14",
-        "value": "12",
+        "value": "13",
         "ids": [
           "5985794599",
           "5985970819",
@@ -191,6 +195,7 @@
           "5995918108",
           "5998043138",
           "5998654786",
+          "5999039160",
           "6001194135"
         ],
         "denominator": 30,
@@ -198,11 +203,8 @@
       },
       {
         "key": "recent_30",
-        "value": "28",
+        "value": "27",
         "ids": [
-          "5964394047",
-          "5964604958",
-          "5965087274",
           "5965367624",
           "5966855428",
           "5967664310",
@@ -213,6 +215,7 @@
           "5972911938",
           "5973340392",
           "5973582997",
+          "5974102626",
           "5974416392",
           "5974890578",
           "5981247174",
@@ -227,6 +230,7 @@
           "5995918108",
           "5998043138",
           "5998654786",
+          "5999039160",
           "6001194135"
         ],
         "denominator": 30,
@@ -234,9 +238,8 @@
       },
       {
         "key": "employer/Capital One",
-        "value": "4",
+        "value": "3",
         "ids": [
-          "5963140137",
           "5966855428",
           "5972911938",
           "5993394674"
@@ -285,37 +288,100 @@
       },
       {
         "key": "disclosure",
-        "value": "0.0",
-        "ids": [],
+        "value": "50.0",
+        "ids": [
+          "5965087274",
+          "5965367624",
+          "5972563182",
+          "5973582997",
+          "5974416392",
+          "5974890578",
+          "5985794599",
+          "5985970819",
+          "5987519611",
+          "5990779855",
+          "5990795830",
+          "5992399067",
+          "5995918108",
+          "5998043138",
+          "5999039160"
+        ],
         "denominator": 30,
-        "confidence": "Low"
+        "confidence": "Medium"
       },
       {
         "key": "median",
-        "value": null,
-        "ids": [],
+        "value": "88363",
+        "ids": [
+          "5965087274",
+          "5965367624",
+          "5972563182",
+          "5973582997",
+          "5974416392",
+          "5974890578",
+          "5985794599",
+          "5985970819",
+          "5987519611",
+          "5990779855",
+          "5990795830",
+          "5992399067",
+          "5995918108",
+          "5998043138",
+          "5999039160"
+        ],
         "denominator": 30,
-        "confidence": "Low"
+        "confidence": "Medium"
       },
       {
         "key": "q1",
-        "value": null,
-        "ids": [],
+        "value": "79250",
+        "ids": [
+          "5965087274",
+          "5965367624",
+          "5972563182",
+          "5973582997",
+          "5974416392",
+          "5974890578",
+          "5985794599",
+          "5985970819",
+          "5987519611",
+          "5990779855",
+          "5990795830",
+          "5992399067",
+          "5995918108",
+          "5998043138",
+          "5999039160"
+        ],
         "denominator": 30,
-        "confidence": "Low"
+        "confidence": "Medium"
       },
       {
         "key": "q3",
-        "value": null,
-        "ids": [],
+        "value": "100400",
+        "ids": [
+          "5965087274",
+          "5965367624",
+          "5972563182",
+          "5973582997",
+          "5974416392",
+          "5974890578",
+          "5985794599",
+          "5985970819",
+          "5987519611",
+          "5990779855",
+          "5990795830",
+          "5992399067",
+          "5995918108",
+          "5998043138",
+          "5999039160"
+        ],
         "denominator": 30,
-        "confidence": "Low"
+        "confidence": "Medium"
       },
       {
-        "key": "skill/relational database",
-        "value": "4",
+        "key": "skill/Relational Database",
+        "value": "3",
         "ids": [
-          "5963140137",
           "5966855428",
           "5972911938",
           "5993394674"
@@ -324,10 +390,9 @@
         "confidence": "Low"
       },
       {
-        "key": "skill/statistical modeling",
-        "value": "4",
+        "key": "skill/Statistical Modeling",
+        "value": "3",
         "ids": [
-          "5963140137",
           "5966855428",
           "5972911938",
           "5993394674"
@@ -346,7 +411,7 @@
         "confidence": "Low"
       },
       {
-        "key": "skill/advanced analytics",
+        "key": "skill/Advanced Analytics",
         "value": "1",
         "ids": [
           "5968163680"
@@ -364,7 +429,7 @@
         "confidence": "Low"
       },
       {
-        "key": "skill/analytics",
+        "key": "skill/Analytics",
         "value": "1",
         "ids": [
           "5991189796"
@@ -373,7 +438,7 @@
         "confidence": "Low"
       },
       {
-        "key": "skill/application development",
+        "key": "skill/Application Development",
         "value": "1",
         "ids": [
           "5973340392"
@@ -382,7 +447,7 @@
         "confidence": "Low"
       },
       {
-        "key": "skill/artificial intelligence",
+        "key": "skill/Artificial Intelligence",
         "value": "1",
         "ids": [
           "5968163680"
@@ -391,7 +456,7 @@
         "confidence": "Low"
       },
       {
-        "key": "skill/asset management",
+        "key": "skill/Asset Management",
         "value": "1",
         "ids": [
           "5972563182"
@@ -400,10 +465,10 @@
         "confidence": "Low"
       },
       {
-        "key": "skill/data analysis",
+        "key": "skill/Asset Servicing",
         "value": "1",
         "ids": [
-          "5998043138"
+          "5972563182"
         ],
         "denominator": 30,
         "confidence": "Low"
@@ -411,35 +476,12 @@
     ],
     "evidence": [
       {
-        "id": "5962828491",
-        "url": null,
-        "employer": "Cresset Capital",
-        "age_days": 30,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
-        "skills": [],
-        "has_text": true
-      },
-      {
-        "id": "5963140137",
-        "url": null,
-        "employer": "Capital One",
-        "age_days": 30,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
-        "skills": [
-          "relational database",
-          "statistical modeling"
-        ],
-        "has_text": true
-      },
-      {
         "id": "5964394047",
         "url": null,
         "employer": "Rush University Medical Center",
-        "age_days": 29,
+        "age_days": 30,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [],
         "has_text": true
       },
@@ -447,9 +489,9 @@
         "id": "5964604958",
         "url": null,
         "employer": "Rush University Medical Center",
-        "age_days": 29,
+        "age_days": 30,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [],
         "has_text": true
       },
@@ -457,19 +499,21 @@
         "id": "5965087274",
         "url": null,
         "employer": "D & A Services, LLC",
-        "age_days": 29,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
-        "skills": [],
+        "age_days": 30,
+        "annual_mid": "46800",
+        "pay_exclusion": null,
+        "skills": [
+          "Customer Service"
+        ],
         "has_text": true
       },
       {
         "id": "5965367624",
         "url": null,
         "employer": "Adler Planetarium",
-        "age_days": 28,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 29,
+        "annual_mid": "50000",
+        "pay_exclusion": null,
         "skills": [],
         "has_text": true
       },
@@ -477,12 +521,12 @@
         "id": "5966855428",
         "url": null,
         "employer": "Capital One",
-        "age_days": 27,
+        "age_days": 28,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
-          "relational database",
-          "statistical modeling"
+          "Relational Database",
+          "Statistical Modeling"
         ],
         "has_text": true
       },
@@ -490,12 +534,12 @@
         "id": "5967664310",
         "url": null,
         "employer": "DLA Piper",
-        "age_days": 26,
+        "age_days": 27,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
-          "data analytics",
-          "forecasting"
+          "Data Analytics",
+          "Forecasting"
         ],
         "has_text": true
       },
@@ -503,11 +547,11 @@
         "id": "5967763417",
         "url": null,
         "employer": "Cengage Group",
-        "age_days": 26,
+        "age_days": 27,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
-          "product analytics"
+          "Product Analytics"
         ],
         "has_text": true
       },
@@ -515,14 +559,15 @@
         "id": "5968163680",
         "url": null,
         "employer": "Tiger Analytics Inc.",
-        "age_days": 26,
+        "age_days": 27,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
-          "advanced analytics",
-          "artificial intelligence",
-          "data engineering",
-          "data science"
+          "Advanced Analytics",
+          "Artificial Intelligence",
+          "Data Engineering",
+          "Data Science",
+          "Generative AI"
         ],
         "has_text": true
       },
@@ -530,9 +575,9 @@
         "id": "5972308869",
         "url": null,
         "employer": "Midwest Express Clinic",
-        "age_days": 23,
+        "age_days": 24,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [],
         "has_text": true
       },
@@ -540,12 +585,14 @@
         "id": "5972563182",
         "url": null,
         "employer": "Northern Trust",
-        "age_days": 22,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 23,
+        "annual_mid": "100800",
+        "pay_exclusion": null,
         "skills": [
-          "asset management",
-          "wealth management"
+          "Asset Management",
+          "Asset Servicing",
+          "Banking Services",
+          "Wealth Management"
         ],
         "has_text": true
       },
@@ -553,12 +600,12 @@
         "id": "5972911938",
         "url": null,
         "employer": "Capital One",
-        "age_days": 22,
+        "age_days": 23,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
-          "relational database",
-          "statistical modeling"
+          "Relational Database",
+          "Statistical Modeling"
         ],
         "has_text": true
       },
@@ -566,12 +613,12 @@
         "id": "5973340392",
         "url": null,
         "employer": "AgileEngine",
-        "age_days": 22,
+        "age_days": 23,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
           "AI",
-          "application development",
+          "Application Development",
           "ML"
         ],
         "has_text": true
@@ -580,19 +627,32 @@
         "id": "5973582997",
         "url": null,
         "employer": "Evangelical Lutheran Church in America",
-        "age_days": 21,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 22,
+        "annual_mid": "116022.5",
+        "pay_exclusion": null,
         "skills": [],
+        "has_text": true
+      },
+      {
+        "id": "5974102626",
+        "url": null,
+        "employer": "Cognizant",
+        "age_days": 22,
+        "annual_mid": null,
+        "pay_exclusion": "predicted",
+        "skills": [
+          "Consulting",
+          "Data Conversion"
+        ],
         "has_text": true
       },
       {
         "id": "5974416392",
         "url": null,
         "employer": "Midwest Express Clinic",
-        "age_days": 21,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 22,
+        "annual_mid": "90000",
+        "pay_exclusion": null,
         "skills": [],
         "has_text": true
       },
@@ -600,9 +660,9 @@
         "id": "5974890578",
         "url": null,
         "employer": "Compass Health Center",
-        "age_days": 20,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 21,
+        "annual_mid": "87500",
+        "pay_exclusion": null,
         "skills": [],
         "has_text": true
       },
@@ -610,9 +670,9 @@
         "id": "5981247174",
         "url": null,
         "employer": "DRW",
-        "age_days": 15,
+        "age_days": 16,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [],
         "has_text": true
       },
@@ -620,19 +680,21 @@
         "id": "5985794599",
         "url": null,
         "employer": "SpiderRock Technology Solutions",
-        "age_days": 10,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
-        "skills": [],
+        "age_days": 11,
+        "annual_mid": "100000",
+        "pay_exclusion": null,
+        "skills": [
+          "Financial Markets"
+        ],
         "has_text": true
       },
       {
         "id": "5985970819",
         "url": null,
         "employer": "Braze",
-        "age_days": 10,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 11,
+        "annual_mid": "95000",
+        "pay_exclusion": null,
         "skills": [],
         "has_text": true
       },
@@ -640,12 +702,12 @@
         "id": "5987519611",
         "url": null,
         "employer": "Chapin Hall Center For Children",
-        "age_days": 9,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 10,
+        "annual_mid": "88363",
+        "pay_exclusion": null,
         "skills": [
-          "evaluation",
-          "research"
+          "Evaluation",
+          "Research"
         ],
         "has_text": true
       },
@@ -653,9 +715,9 @@
         "id": "5990779855",
         "url": null,
         "employer": "NOCD",
-        "age_days": 7,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 8,
+        "annual_mid": "122500",
+        "pay_exclusion": null,
         "skills": [],
         "has_text": true
       },
@@ -663,9 +725,9 @@
         "id": "5990795830",
         "url": null,
         "employer": "University of Chicago",
-        "age_days": 7,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 8,
+        "annual_mid": "85000",
+        "pay_exclusion": null,
         "skills": [],
         "has_text": true
       },
@@ -673,11 +735,11 @@
         "id": "5991189796",
         "url": null,
         "employer": "Insight Global",
-        "age_days": 7,
+        "age_days": 8,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
-          "analytics",
+          "Analytics",
           "Power BI"
         ],
         "has_text": true
@@ -686,9 +748,9 @@
         "id": "5992399067",
         "url": null,
         "employer": "Spring-Fill Industries",
-        "age_days": 6,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 7,
+        "annual_mid": "80000",
+        "pay_exclusion": null,
         "skills": [],
         "has_text": true
       },
@@ -696,12 +758,12 @@
         "id": "5993394674",
         "url": null,
         "employer": "Capital One",
-        "age_days": 5,
+        "age_days": 6,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
-          "relational database",
-          "statistical modeling"
+          "Relational Database",
+          "Statistical Modeling"
         ],
         "has_text": true
       },
@@ -709,9 +771,9 @@
         "id": "5995918108",
         "url": null,
         "employer": "University of Chicago",
-        "age_days": 3,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 4,
+        "annual_mid": "105000",
+        "pay_exclusion": null,
         "skills": [],
         "has_text": true
       },
@@ -719,12 +781,12 @@
         "id": "5998043138",
         "url": null,
         "employer": "Typenex Medical",
-        "age_days": 2,
-        "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "age_days": 3,
+        "annual_mid": "74000",
+        "pay_exclusion": null,
         "skills": [
-          "data analysis",
-          "reporting"
+          "Data Analysis",
+          "Reporting"
         ],
         "has_text": true
       },
@@ -732,9 +794,9 @@
         "id": "5998654786",
         "url": null,
         "employer": "Workada",
-        "age_days": 2,
+        "age_days": 3,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
           "Google Analytics",
           "Power BI",
@@ -743,12 +805,24 @@
         "has_text": true
       },
       {
+        "id": "5999039160",
+        "url": null,
+        "employer": "CNA",
+        "age_days": 2,
+        "annual_mid": "78500",
+        "pay_exclusion": null,
+        "skills": [
+          "Data Management"
+        ],
+        "has_text": true
+      },
+      {
         "id": "6001194135",
         "url": null,
         "employer": "Jobs for Humanity",
-        "age_days": 0,
+        "age_days": 1,
         "annual_mid": null,
-        "pay_exclusion": "prediction_unknown",
+        "pay_exclusion": "predicted",
         "skills": [
           "KPIs"
         ],

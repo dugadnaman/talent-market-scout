@@ -55,7 +55,20 @@ def _date(value: object) -> datetime | None:
     return parsed.astimezone(UTC) if parsed.tzinfo else None
 
 
-def _posting(row: object) -> Posting | None:
+_COUNTRY_CURRENCY = {"us": "USD", "in": "INR"}
+
+
+def _predicted(value: object) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if type(value) is int and value in (0, 1):
+        return bool(value)
+    if value in ("0", "1"):
+        return value == "1"
+    return None
+
+
+def _posting(row: object, country: str | None = None) -> Posting | None:
     if not isinstance(row, dict):
         return None
     identifier, title = _text(row.get("id")), _text(row.get("title"))
@@ -67,8 +80,26 @@ def _posting(row: object) -> Posting | None:
     place = place or _text(location.get("display_name"))
     if not place:
         return None
-    flag, period = row.get("salary_is_predicted"), row.get("salary_period")
+    low, high = _money(row.get("salary_min")), _money(row.get("salary_max"))
+    period = row.get("salary_period")
     currency = _text(row.get("salary_currency"))
+    has_amount = low is not None or high is not None
+    # Adzuna /jobs/{country}/search omits salary_period and salary_currency while
+    # returning annualized bounds in the endpoint country's local currency.
+    resolved_period = (
+        period
+        if period in ("hour", "week", "month", "year")
+        else ("year" if has_amount and country in _COUNTRY_CURRENCY else None)
+    )
+    resolved_currency = (
+        currency.upper()
+        if currency.isascii() and currency.isalpha() and len(currency) == 3
+        else (
+            _COUNTRY_CURRENCY[country]
+            if has_amount and country in _COUNTRY_CURRENCY
+            else None
+        )
+    )
     return Posting(
         id=identifier,
         title=title,
@@ -79,17 +110,15 @@ def _posting(row: object) -> Posting | None:
         else None,
         created=_date(row.get("created")),
         snippet=_text(row.get("description")),
-        low=_money(row.get("salary_min")),
-        high=_money(row.get("salary_max")),
-        period=period if period in ("hour", "week", "month", "year") else None,
-        currency=currency
-        if currency.isascii() and currency.isalpha() and len(currency) == 3
-        else None,
-        predicted=bool(flag) if type(flag) in (bool, int) and flag in (0, 1) else None,
+        low=low,
+        high=high,
+        period=resolved_period,
+        currency=resolved_currency,
+        predicted=_predicted(row.get("salary_is_predicted")),
     )
 
 
-def _page(response: httpx.Response) -> Page:
+def _page(response: httpx.Response, country: str | None = None) -> Page:
     try:
         payload = response.json()
     except ValueError:
@@ -101,7 +130,7 @@ def _page(response: httpx.Response) -> Page:
     total = payload.get("count")
     if total is not None and (type(total) is not int or total < len(rows)):
         raise ProviderError("bad_payload")
-    items = [posting for row in rows if (posting := _posting(row)) is not None]
+    items = [posting for row in rows if (posting := _posting(row, country)) is not None]
     return Page(items=items, provider_total=total, dropped=len(rows) - len(items))
 
 
@@ -156,13 +185,15 @@ class AdzunaSearch:
             else:
                 status = response.status_code
                 if response.is_success:
-                    return _page(response)
+                    return _page(response, query.country)
                 if status in (401, 403):
                     raise ProviderError("auth")
                 if status != 429 and not 500 <= status < 600:
                     raise ProviderError("provider_http_error")
                 code = "rate_limit" if status == 429 else "provider_http_error"
                 delay = _retry_delay(response.headers.get("Retry-After"))
+                if status >= 500 and not delay:
+                    delay = 0.5
             if attempt or delay > 5 or self.attempts >= self.budget:
                 raise ProviderError(code)
             if delay:
